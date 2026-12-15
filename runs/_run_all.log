@@ -1,0 +1,1873 @@
+[run ] rsi seed=0
+[01] 0 0.460 -> 0.509 + (4s, loc 66->66)
+[02] 1 0.509 -> 0.548 + (10s, loc 66->74)
+[03] 2 0.548 -> 0.548   (3s, loc 74->74)
+[04] error: SyntaxError: unexpected indent (<candidate>, line 83)
+[05] 2 0.548 -> 0.548   (5s, loc 74->74)
+[06] 2 0.548 -> 0.548   (3s, loc 74->74)
+[07] 2 0.548 -> 0.548   (2s, loc 74->74)
+[08] 2 0.548 -> 0.548   (2s, loc 74->74)
+[09] 2 0.548 -> 0.478   (8s, loc 74->75)
+[10] 2 0.548 -> 0.548   (15s, loc 74->75)
+[11] 2 0.548 -> 0.548   (3s, loc 74->74)
+[12] 2 0.548 -> 0.450   (8s, loc 74->75)
+[13] 2 0.548 -> 0.000   (11s, loc 74->97)
+[14] 2 0.548 -> 0.548   (3s, loc 74->74)
+[15] 2 0.548 -> 0.548   (3s, loc 74->74)
+{
+  "condition": "rsi",
+  "generations": 15,
+  "seed_val": 0.45954930965850843,
+  "best_val": 0.5484630372566524,
+  "best_gen": 2,
+  "best_node": 2,
+  "test_best": 0.4440290954781433,
+  "test_seed": 0.43067416460525404,
+  "probe32_best": 0.2356006650980317,
+  "probe32_seed": 0.22400907308193452,
+  "n_accepted": 2,
+  "n_failed": 1,
+  "margin": 0.015,
+  "loc_best": 74,
+  "test_detail": {
+    "mean": 0.4440290954781433,
+    "success_rate": 1.0,
+    "target": 0.4440290954781433,
+    "offtarget": 0.0,
+    "penalty": 0.0,
+    "n_eval": 128.0,
+    "seconds": 1.5691087245941162,
+    "episodes": [
+      {
+        "env_id": 6,
+        "seed": 6000,
+        "fitness": 0.29124520585968144,
+        "target": 0.29124520585968144,
+        "offtarget": 0.0,
+        "penalty": 0.0,
+        "n_eval": 128,
+        "ok": true,
+        "error": "",
+        "violations": [],
+        "best_seq": "GCCCTGTAACATTGATCATTCACTCTTTGCCATCTGTATGATTGAGGTCAAAATCGATTAAATTTCAATGCGTAACCAAATCCGCTTTGCTAATAGCACCAACTCTATTACAAGCGAACAATAAGGGGACGGCAATTGAGCTGCGCAGAGGCGTCACGAGTGTCCGAGTAGTTAATAATTACTACCACCAAGGTTTCTCT",
+        "seconds": 0.3929319381713867
+      },
+      {
+        "env_id": 7,
+        "seed": 7001,
+        "fitness": 0.5123475542131258,
+        "target": 0.5123475542131258,
+        "offtarget": 0.0,
+        "penalty": 0.0,
+        "n_eval": 128,
+        "ok": true,
+        "error": "",
+        "violations": [],
+        "best_seq": "CAGCTGTGGTTACAAAGTGTAGGCCGGTTCCGTGGGTTAGCTCCGAGCGGTATATTACGTGGATCACCACACTTAGTCATGCACGTGTTTCTAAGGCTAAATGGAAGTCCCTGTTCCGCTTAGGATACATGCTGATAGGTTAAATGAACGGAATTCAGCGGGGGAAGCAATGGATCTTCTGAAAGAAAAGCACACTCGGA",
+        "seconds": 0.4474949836730957
+      },
+      {
+        "env_id": 8,
+        "seed": 8002,
+        "fitness": 0.5152213230176448,
+        "target": 0.5152213230176448,
+        "offtarget": 0.0,
+        "penalty": 0.0,
+        "n_eval": 128,
+        "ok": true,
+        "error": "",
+        "violations": [],
+        "best_seq": "AGAACCGATATAGCAGAAGAAAATTAGTCCAATCTCGGCGACTCATTTGAAGCAATTCTGTTTTGTCTCTCTCTACCAGACTAAATCTAACTATAAAGCATGTGACTATAAGTAATCACTGGGTTATACCCACGCGAGGATCTCTCTCGGGAGGGGGGCCCGTGTAAGGGAGGCGACGTTTAGACCGAGCCAGTTAGTAT",
+        "seconds": 0.2973506450653076
+      },
+      {
+        "env_id": 9,
+        "seed": 9003,
+        "fitness": 0.4573022988221211,
+        "target": 0.4573022988221211,
+        "offtarget": 0.0,
+        "penalty": 0.0,
+        "n_eval": 128,
+        "ok": true,
+        "error": "",
+        "violations": [],
+        "best_seq": "TTTCATCTATTGCTTACACGTATGTTATGTGGTAGAGAACTGATGGGCACCCGTGAGGGAGATTTGATAAAACGTTATATGGGCATAGCCTTATCGCGCAGAAGGTTATTTATCCAGTAATTGCGCAAGTATCACAGAACATTGTTCCCGACCATGAAAGGCTCTCGATTAGACAGCTGTATCCGGCTTGTAAATAGACT",
+        "seconds": 0.43133115768432617
+      }
+    ],
+    "violations": [],
+    "errors": []
+  },
+  "probe_detail": {
+    "mean": 0.2356006650980317,
+    "success_rate": 1.0,
+    "target": 0.2724499184048558,
+    "offtarget": 0.18508412889420023,
+    "penalty": 0.01803829605214463,
+    "n_eval": 32.0,
+    "seconds": 0.8395872116088867,
+    "episodes": [
+      {
+        "env_id": 6,
+        "seed": 6000,
+        "fitness": 0.2996441480595373,
+        "target": 0.33111051334736075,
+        "offtarget": 0.19063215365712693,
+        "penalty": 0.0,
+        "n_eval": 32,
+        "ok": true,
+        "error": "",
+        "violations": [],
+        "best_seq": "CTAGGATAAACCTCCCAGGATAGATACTCGAAAATCTACGGGTTAATAATTACATTATTCACACGTACGGGGCGCATCACTCTGCCTATCCAATCAGGTGCCCAAGAGTGTGAGCCTTTAAGTCTCGTGAGGTCAAAGGTTTGACGGAGTCCTACAGTTCTAACGTGGAGAAAGCACGCCTTTAGTGGCATAAATCGTAA",
+        "seconds": 0.2917301654815674
+      },
+      {
+        "env_id": 7,
+        "seed": 7001,
+        "fitness": 0.29622098791010953,
+        "target": 0.29622098791010953,
+        "offtarget": 0.0,
+        "penalty": 0.0,
+        "n_eval": 32,
+        "ok": true,
+        "error": "",
+        "violations": [],
+        "best_seq": "CGGAATGGCAAAAGCTAGCGTAACGACTGGTATGCAGACTTCCATTCATTGGTGACGATGTCGGACTGTCAAGCTGCGGGGATCGACAGACTCTATTCCACGTGGGTTGCACTTAACTGACAAATGGATATTTTCTAGAAATCCTGGTGTTCGTTTCTTGAATCGGTAAGCCATTTATCCGAAGTTCGTTGTACGTGGAC",
+        "seconds": 0.18716979026794434
+      },
+      {
+        "env_id": 8,
+        "seed": 8002,
+        "fitness": 0.15567087299497084,
+        "target": 0.18903573087590422,
+        "offtarget": 0.3333333333333333,
+        "penalty": 0.0,
+        "n_eval": 32,
+        "ok": true,
+        "error": "",
+        "violations": [],
+        "best_seq": "ACGGTCTTCTCTGTGACATGGTAACATAGTTAGTTACACGAGCACCTTAAGCGTGAGCCTTGCCATCGGCAACAAACTTGCCTTATATGTGGGAGGGTCCTACATGTCGATTAGTGAAAATCGCGATCGTGTGTTATCGTGAAACAACGAGGCCCCTAAGATGCAAACAAAGCCTCATCTCTCTCTCGTACCCGCTCTCT",
+        "seconds": 0.17698335647583008
+      },
+      {
+        "env_id": 9,
+        "seed": 9003,
+        "fitness": 0.19086665142750914,
+        "target": 0.27343244148604867,
+        "offtarget": 0.21637102858634072,
+        "penalty": 0.07215318420857852,
+        "n_eval": 32,
+        "ok": true,
+        "error": "",
+        "violations": [],
+        "best_seq": "CCCGTAGTCCTTTGCGCAATTTCTCCGTCGGGGACCACTGTATTCTACGTTCGAACCCAACTGTACATTAAACCGCTCGGGGGCATCCGATGATGTTAGCATACCTGCGAAGTGAGAAAAATATATCAAGCACTGTGGGTTCCTGGGGATCATGCCAGTAGTATGAGTTACTAGTAAATCAAGGCATTGTAGCTTAACGC",
+        "seconds": 0.18370389938354492
+      }
+    ],
+    "violations": [],
+    "errors": []
+  },
+  "archive": [
+    {
+      "id": 0,
+      "gen": 0,
+      "parent": null,
+      "score": 0.45954930965850843,
+      "children": 1,
+      "origin": "seed"
+    },
+    {
+      "id": 1,
+      "gen": 1,
+      "parent": 0,
+      "score": 0.5091626263674079,
+      "children": 1,
+      "origin": "mutation"
+    },
+    {
+      "id": 2,
+      "gen": 2,
+      "parent": 1,
+      "score": 0.5484630372566524,
+      "children": 0,
+      "origin": "mutation"
+    }
+  ]
+}
+[done] rsi seed=0 in 143s rc=0
+[run ] rsi seed=1
+[01] 0 0.460 -> 0.509 + (4s, loc 66->66)
+[02] error: Traceback (most recent call last):
+  File "D:\shawn\git\RSI\rsi-cre\rsicre\_child.py", line 143, in main
+    b
+[03] 1 0.509 -> 0.487   (8s, loc 66->65)
+[04] 1 0.509 -> 0.390   (7s, loc 66->65)
+[05] 1 0.509 -> 0.390   (10s, loc 66->81)
+[06] 1 0.509 -> 0.507   (17s, loc 66->77)
+[07] error: Traceback (most recent call last):
+  File "D:\shawn\git\RSI\rsi-cre\rsicre\_child.py", line 143, in main
+    b
+[08] error: Traceback (most recent call last):
+  File "D:\shawn\git\RSI\rsi-cre\rsicre\_child.py", line 143, in main
+    b
+[09] 1 0.509 -> 0.273   (17s, loc 66->72)
+[10] 0 0.460 -> 0.509 + (5s, loc 66->66)
+[11] error: Traceback (most recent call last):
+  File "D:\shawn\git\RSI\rsi-cre\rsicre\_child.py", line 143, in main
+    b
+[12] 1 0.509 -> 0.487   (8s, loc 66->65)
+[13] 7 0.509 -> 0.495   (9s, loc 66->65)
+[14] 1 0.509 -> 0.535 + (9s, loc 66->71)
+[15] 10 0.535 -> 0.441   (12s, loc 71->79)
+{
+  "condition": "rsi",
+  "generations": 15,
+  "seed_val": 0.45954930965850843,
+  "best_val": 0.5354533948732771,
+  "best_gen": 14,
+  "best_node": 10,
+  "test_best": 0.497558909818163,
+  "test_seed": 0.43067416460525404,
+  "probe32_best": 0.34041160886691524,
+  "probe32_seed": 0.22400907308193452,
+  "n_accepted": 3,
+  "n_failed": 4,
+  "margin": 0.015,
+  "loc_best": 71,
+  "test_detail": {
+    "mean": 0.497558909818163,
+    "success_rate": 1.0,
+    "target": 0.5265412931915482,
+    "offtarget": 0.10696715695205586,
+    "penalty": 0.010538296052144625,
+    "n_eval": 128.0,
+    "seconds": 1.8160216808319092,
+    "episodes": [
+      {
+        "env_id": 6,
+        "seed": 6000,
+        "fitness": 0.6330422879356593,
+        "target": 0.6330422879356593,
+        "offtarget": 0.0,
+        "penalty": 0.0,
+        "n_eval": 128,
+        "ok": true,
+        "error": "",
+        "violations": [],
+        "best_seq": "ATGTTAATAATTACTTGCGCAAAATTGACGTCACCATCCTCTCTCTGGTGACAGGGGCCGGAACGCATGAATCAATTGAGGGGAGCAGTATGTTTACTCACTTTATCAGATGTTGTGAAGATTCGAACATCATGGCTGGTCGTGTGGCAGGTCATATTAGTTGACGTCATGCGCAGCTGGTTTAGTATATCAGTTGCTCT",
+        "seconds": 0.5863735675811768
+      },
+      {
+        "env_id": 7,
+        "seed": 7001,
+        "fitness": 0.37424726087678173,
+        "target": 0.41658810605484864,
+        "offtarget": 0.23099131667971481,
+        "penalty": 0.0,
+        "n_eval": 128,
+        "ok": true,
+        "error": "",
+        "violations": [],
+        "best_seq": "CTTTATAATTACGTAGCGCAATATGACGTCATTCGACCTTTGTTATAGGCGCGATCATTGTGGCAGTATTAAGAAGCTGGTGCGTTATTTACAACATAGGGCTAAACGGAATATTTTATGCCTCGGCACTTCACCAGTATATTGTCGCAAGACGATTGGGCACTCCCCGACGCACGTGTTCCTCGGGTTCCTCAGTCTTT",
+        "seconds": 0.5426809787750244
+      },
+      {
+        "env_id": 8,
+        "seed": 8002,
+        "fitness": 0.37877567405297063,
+        "target": 0.42285713342243936,
+        "offtarget": 0.1968773111285086,
+        "penalty": 0.0,
+        "n_eval": 128,
+        "ok": true,
+        "error": "",
+        "violations": [],
+        "best_seq": "AGTTAATAATTACTTACGCAGGGCATGACGTCATTCAATTCCATATCCTTCTCCTTGAAGGCGACTTAGACGTTAATTTAGCTGCTACCTGTAAAGCTTAATAAGACTGGGAGGGATCCGACTTCAAGTCCGCTACCCGTGAATCCATGGTAAGAAGAGCCTATCGTCCACGTGACATCACCTTCTCTCTCTCTGTGCGT",
+        "seconds": 0.32929158210754395
+      },
+      {
+        "env_id": 9,
+        "seed": 9003,
+        "fitness": 0.6041704164072403,
+        "target": 0.6336776453532453,
+        "offtarget": 0.0,
+        "penalty": 0.0421531842085785,
+        "n_eval": 128,
+        "ok": true,
+        "error": "",
+        "violations": [],
+        "best_seq": "GTGAACAATTACACTTGCGCAACATGACGTCATCTACATGGTGTCTCAAGGGGCCGTCCCTGGTGGTTTTAAGTAGTAACGGCGCCCTTTATGCTACATTACCCACACAACTGAAATCGATGGGAGGGCCTAAGTTTGAGGGTTAATAATTACGGGAGGGAGGTAATTTTCGAACACTGATACACACGTGTTTCTGCAGC",
+        "seconds": 0.35767555236816406
+      }
+    ],
+    "violations": [],
+    "errors": []
+  },
+  "probe_detail": {
+    "mean": 0.34041160886691524,
+    "success_rate": 1.0,
+    "target": 0.3831495758658021,
+    "offtarget": 0.24416685461361293,
+    "penalty": 0.0,
+    "n_eval": 32.0,
+    "seconds": 0.9142487049102783,
+    "episodes": [
+      {
+        "env_id": 6,
+        "seed": 6000,
+        "fitness": 0.45630473628508533,
+        "target": 0.5042224133279807,
+        "offtarget": 0.19063215365712693,
+        "penalty": 0.0,
+        "n_eval": 32,
+        "ok": true,
+        "error": "",
+        "violations": [],
+        "best_seq": "ATGTTAATAATTACTTGCGCAAAATTGACGTCACCATCTAACGTGAGCTGACAGGGCCCGTAACGCATGAATCAGTTGAGGGGAGCAGTATGTTTACTCACTTTATCTCTCTCTGTGAAGATTCGAACGTCATGGCTGGTCGTGTGCCGGTTGATATTAGTAGGTGCAGTGCGTCTAAACTTTAGTATATAGCGACCTCA",
+        "seconds": 0.21041560173034668
+      },
+      {
+        "env_id": 7,
+        "seed": 7001,
+        "fitness": 0.30859510415206876,
+        "target": 0.41658810605484864,
+        "offtarget": 0.5891579536688162,
+        "penalty": 0.0,
+        "n_eval": 32,
+        "ok": true,
+        "error": "",
+        "violations": [],
+        "best_seq": "CTTAATAATTACGTTGCGCAATATGACGTCATTCGACCTTTGTTATAGGCGCGATGTTTGTGGCAGTATTAAGAAGCTGGTGCGTTATTTACAACATAGGGCTAAATGGAATATTTTATGCCTCGGCACTTCACCAGTATATTGTCGCAAGACGATTGGGCACTACCCGACGCACGTGTTCCTCGGGTTCCTCAGTCTTT",
+        "seconds": 0.22255873680114746
+      },
+      {
+        "env_id": 8,
+        "seed": 8002,
+        "fitness": 0.12924337357282456,
+        "target": 0.14428456262269684,
+        "offtarget": 0.1968773111285086,
+        "penalty": 0.0,
+        "n_eval": 32,
+        "ok": true,
+        "error": "",
+        "violations": [],
+        "best_seq": "AGTTAATAATTACTTGCGCAGGGCATGACGTCATTCAATTCCATATCCTTCTCCTTGAAGGTGACTAAGACGTTAATTTAGCTGCTACCTGTAAAGCTCAATAAAATTTTAAAATATCCGGATTCAGGCCCGCTACCCGTGAATCCATGGTAAGAAGAGCCTATCGTCCACGTGACATCACTTTCGATGCCGCTGTGCGT",
+        "seconds": 0.27086949348449707
+      },
+      {
+        "env_id": 9,
+        "seed": 9003,
+        "fitness": 0.4675032214576822,
+        "target": 0.4675032214576822,
+        "offtarget": 0.0,
+        "penalty": 0.0,
+        "n_eval": 32,
+        "ok": true,
+        "error": "",
+        "violations": [],
+        "best_seq": "GTTAATAATTACACTTGCGCAACATGACGTCATCTACATGGTGTCTCAAGGGGCCGTCCCTGGTGGTTTTAAGTAGTAACGGCGCCCTTTATGCTACATTACCCACACAACTGAAATCGATAATTCTACCTAAGTTTGAGGGTGTCGTTTAGTGGGAGGGAGGTAATTTTCGAACACTGATACACACGTGTTTCTGCAGC",
+        "seconds": 0.2104048728942871
+      }
+    ],
+    "violations": [],
+    "errors": []
+  },
+  "archive": [
+    {
+      "id": 0,
+      "gen": 0,
+      "parent": null,
+      "score": 0.45954930965850843,
+      "children": 2,
+      "origin": "seed"
+    },
+    {
+      "id": 1,
+      "gen": 1,
+      "parent": 0,
+      "score": 0.5091626263674079,
+      "children": 1,
+      "origin": "mutation"
+    },
+    {
+      "id": 7,
+      "gen": 10,
+      "parent": 0,
+      "score": 0.5091626263674079,
+      "children": 0,
+      "origin": "mutation"
+    },
+    {
+      "id": 10,
+      "gen": 14,
+      "parent": 1,
+      "score": 0.5354533948732771,
+      "children": 0,
+      "origin": "mutation"
+    }
+  ]
+}
+[done] rsi seed=1 in 218s rc=0
+[run ] rsi seed=2
+[01] 0 0.460 -> 0.595 + (9s, loc 66->65)
+[02] 1 0.595 -> 0.445   (7s, loc 65->61)
+[03] error: Traceback (most recent call last):
+  File "D:\shawn\git\RSI\rsi-cre\rsicre\_child.py", line 143, in main
+    b
+[04] 1 0.595 -> 0.495   (8s, loc 65->69)
+[05] 1 0.595 -> 0.359   (5s, loc 65->60)
+[06] 1 0.595 -> 0.455   (11s, loc 65->81)
+[07] 1 0.595 -> 0.406   (10s, loc 65->64)
+[08] 1 0.595 -> 0.395   (9s, loc 65->76)
+[09] 1 0.595 -> 0.464   (7s, loc 65->76)
+[10] error: Traceback (most recent call last):
+  File "D:\shawn\git\RSI\rsi-cre\rsicre\_child.py", line 143, in main
+    b
+[11] error: SyntaxError: expected an indented block after 'while' statement on line 41 (<candidate>, line 42)
+[12] 1 0.595 -> 0.495   (9s, loc 65->65)
+[13] 1 0.595 -> 0.495   (7s, loc 65->65)
+[14] 1 0.595 -> 0.495   (13s, loc 65->104)
+[15] error: block 1: SEARCH text not found (starts with: '    while ctx.remaining > 0:')
+{
+  "condition": "rsi",
+  "generations": 15,
+  "seed_val": 0.45954930965850843,
+  "best_val": 0.5954749242086227,
+  "best_gen": 1,
+  "best_node": 1,
+  "test_best": 0.4108216881327773,
+  "test_seed": 0.43067416460525404,
+  "probe32_best": 0.21407510635144986,
+  "probe32_seed": 0.22400907308193452,
+  "n_accepted": 1,
+  "n_failed": 4,
+  "margin": 0.015,
+  "loc_best": 65,
+  "test_detail": {
+    "mean": 0.4108216881327773,
+    "success_rate": 1.0,
+    "target": 0.42176243450488926,
+    "offtarget": 0.05409275714658518,
+    "penalty": 0.0,
+    "n_eval": 128.0,
+    "seconds": 3.7764782905578613,
+    "episodes": [
+      {
+        "env_id": 6,
+        "seed": 6000,
+        "fitness": 0.3691198786099154,
+        "target": 0.3691198786099154,
+        "offtarget": 0.0,
+        "penalty": 0.0,
+        "n_eval": 128,
+        "ok": true,
+        "error": "",
+        "violations": [],
+        "best_seq": "AAAAATTATCGGCCGAATTGCTGCAGATTCCTTTTGTAGTTGCGAAGCGCTCGAGCGTTAATAATTACTAGACAAGAAACGGGTCTATATTTCTCCATCGGAGAGCTGCGATCGTGATCAGTGGACCAGACGTACTTATAGGATTTTAACCCTAGAGTTAGTTTGACGTCAGTGTACAAATACATAACCAGTCGCCCCCT",
+        "seconds": 1.1133480072021484
+      },
+      {
+        "env_id": 7,
+        "seed": 7001,
+        "fitness": 0.6095094647590374,
+        "target": 0.6095094647590374,
+        "offtarget": 0.0,
+        "penalty": 0.0,
+        "n_eval": 128,
+        "ok": true,
+        "error": "",
+        "violations": [],
+        "best_seq": "CAGATCCTGAATATCCGTAAATGCCGTCATTGGAAACCTTACAGCTGTTATATGATGGGAGGGAGTTAGCAAAATGACAAAGATGATGTTGTTCTCGTCGTCCGTCTTGTCGCAAGTGAACTACCGTAACTCTAGGCGGTTGGCACCTCAGAAGTGCACGTTATAATTCTATAAAGAGGGATGATGCAAACCGACAGTTC",
+        "seconds": 1.197434902191162
+      },
+      {
+        "env_id": 8,
+        "seed": 8002,
+        "fitness": 0.33821751973111525,
+        "target": 0.3819805052195632,
+        "offtarget": 0.21637102858634072,
+        "penalty": 0.0,
+        "n_eval": 128,
+        "ok": true,
+        "error": "",
+        "violations": [],
+        "best_seq": "AGTGGCCCCATAGAGATGTTTATATAAAGTAGGGAGGGCATTTGTCATTTTAGACATGTGCGGCAACACAGTGACTGTCGTCGGACCTTGATGTGTGCTGCCTCCAATTCGCACAAGTGATTACTACTTTTTGGTGGATACTGAACTAGGCGATGTTGCCATTGCCACTGAGGGATCTCTTTCTACTCTAGTAGGCTTAA",
+        "seconds": 0.9582924842834473
+      },
+      {
+        "env_id": 9,
+        "seed": 9003,
+        "fitness": 0.3264398894310411,
+        "target": 0.3264398894310411,
+        "offtarget": 0.0,
+        "penalty": 0.0,
+        "n_eval": 128,
+        "ok": true,
+        "error": "",
+        "violations": [],
+        "best_seq": "TTCCGAAGATAAGTTGGTAAGACGCGGCAAGAAGTCCGTATATCCGCTTGATGCTAGTGCTCGATGAAAATATTGCGCAAGTGATGCGTTATTCATATATTTGACCGAAGTGCTACGTGGAGGGGTGATGTGCATAATTATGTATCCATACTGCTGGCGACGCATTATTGTCTAGCGTGACGTCACTAAACGAACGAGTA",
+        "seconds": 0.5074028968811035
+      }
+    ],
+    "violations": [],
+    "errors": []
+  },
+  "probe_detail": {
+    "mean": 0.21407510635144986,
+    "success_rate": 1.0,
+    "target": 0.23552265643665232,
+    "offtarget": 0.16885661027679616,
+    "penalty": 0.0,
+    "n_eval": 32.0,
+    "seconds": 0.8477201461791992,
+    "episodes": [
+      {
+        "env_id": 6,
+        "seed": 6000,
+        "fitness": 0.16904486821852968,
+        "target": 0.1966592431172205,
+        "offtarget": 0.2816718188501674,
+        "penalty": 0.0,
+        "n_eval": 32,
+        "ok": true,
+        "error": "",
+        "violations": [],
+        "best_seq": "CAGTGCTTAACCAGGCTAGGCGTTTTTGGTTACCAGCTGGACAATAGAAGAAGGAGGATACCCTTGATCTGGGTCCAATCCTTCTGACTTATAATAATTATCCTGGATTTCACAATACGCCTACTGATAGCTTGGTACCATATATATGTGGTTCTGTAGGATGACGTCATTTTGATTACAGGACAGAGCTTGCGAGGGAG",
+        "seconds": 0.23827886581420898
+      },
+      {
+        "env_id": 7,
+        "seed": 7001,
+        "fitness": 0.3766307583337655,
+        "target": 0.3766307583337655,
+        "offtarget": 0.0,
+        "penalty": 0.0,
+        "n_eval": 32,
+        "ok": true,
+        "error": "",
+        "violations": [],
+        "best_seq": "ATCGTCGATGAACACGAACTTCCTTATCAATAAGTTCGACCTTTGTTATAGGCGAGAGGTTTGTGGCAGTATTAAGAAACTGGTGCGTTATTAACAACATAAGACTAAATGGAAAACAAAGTGACTCGGCACGTCACCAGTATATTGTCGCAAGACGATTGGGCACTACCCGACGAAGTTCTTCCTCGGGTTCCTCAGTC",
+        "seconds": 0.20818185806274414
+      },
+      {
+        "env_id": 8,
+        "seed": 8002,
+        "fitness": 0.22085376129131076,
+        "target": 0.2790295867334298,
+        "offtarget": 0.3937546222570172,
+        "penalty": 0.0,
+        "n_eval": 32,
+        "ok": true,
+        "error": "",
+        "violations": [],
+        "best_seq": "AGTGGCCCCATAAAGATGTGTAGTGGCTATAAGATTGTCATCTGTCGTTTTAGACATGTGCGCCAACACCGTGACTGTCGTCGGGCCTTGATGTCTGCTGCCTCCAATTCGCACAAGTGATTACTACTATGTGGTGGATACGGAACTAGGCGCGGTTGCAATTGCCACTGAGAGATCTCTCTCTACTCTAGTAGACTTAA",
+        "seconds": 0.2028658390045166
+      },
+      {
+        "env_id": 9,
+        "seed": 9003,
+        "fitness": 0.08977103756219343,
+        "target": 0.08977103756219343,
+        "offtarget": 0.0,
+        "penalty": 0.0,
+        "n_eval": 32,
+        "ok": true,
+        "error": "",
+        "violations": [],
+        "best_seq": "GGGCGCTTATCTATGATTATTGACGATTCGACGATAGCACGCATTCAAAATTGTAAGGAAATTGCTTTAAGGACGCGCCGCCTACCGATAGTTAATAATTACGTATCAACACATTCACGGTTAGATTTTCACTGACAGGTGAGTACTTTGTAATACGGAAGTCGACCGGAACCACCTCATCAGCAGTACAAGTGGCAAAT",
+        "seconds": 0.1983935832977295
+      }
+    ],
+    "violations": [],
+    "errors": []
+  },
+  "archive": [
+    {
+      "id": 0,
+      "gen": 0,
+      "parent": null,
+      "score": 0.45954930965850843,
+      "children": 1,
+      "origin": "seed"
+    },
+    {
+      "id": 1,
+      "gen": 1,
+      "parent": 0,
+      "score": 0.5954749242086227,
+      "children": 0,
+      "origin": "mutation"
+    }
+  ]
+}
+[done] rsi seed=2 in 245s rc=0
+[run ] numeric seed=0
+[01] 0 0.460 -> 0.509 + (5s, loc 66->66)
+[02] 1 0.509 -> 0.489   (4s, loc 66->66)
+[03] 1 0.509 -> 0.489   (2s, loc 66->66)
+[04] 1 0.509 -> 0.489   (2s, loc 66->66)
+[05] 1 0.509 -> 0.534 + (2s, loc 66->66)
+[06] 5 0.534 -> 0.466   (7s, loc 66->66)
+[07] 5 0.534 -> 0.556 + (5s, loc 66->66)
+[08] 7 0.556 -> 0.599 + (3s, loc 66->66)
+[09] 8 0.599 -> 0.519   (4s, loc 66->66)
+[10] 8 0.599 -> 0.519   (4s, loc 66->66)
+[11] 8 0.599 -> 0.485   (3s, loc 66->66)
+[12] 8 0.599 -> 0.446   (4s, loc 66->66)
+[13] 8 0.599 -> 0.539   (17s, loc 66->66)
+[14] 8 0.599 -> 0.519   (6s, loc 66->66)
+[15] 8 0.599 -> 0.519   (4s, loc 66->66)
+{
+  "condition": "numeric",
+  "generations": 15,
+  "seed_val": 0.45954930965850843,
+  "best_val": 0.5989613748689532,
+  "best_gen": 8,
+  "best_node": 8,
+  "test_best": 0.5292380101728483,
+  "test_seed": 0.43067416460525404,
+  "probe32_best": 0.2630535375389177,
+  "probe32_seed": 0.22400907308193452,
+  "n_accepted": 4,
+  "n_failed": 0,
+  "margin": 0.015,
+  "loc_best": 66,
+  "test_detail": {
+    "mean": 0.5292380101728483,
+    "success_rate": 1.0,
+    "target": 0.5614913911682399,
+    "offtarget": 0.09687736619640888,
+    "penalty": 0.0,
+    "n_eval": 128.0,
+    "seconds": 1.695068359375,
+    "episodes": [
+      {
+        "env_id": 6,
+        "seed": 6000,
+        "fitness": 0.5276127720351852,
+        "target": 0.5830186804198253,
+        "offtarget": 0.19063215365712693,
+        "penalty": 0.0,
+        "n_eval": 128,
+        "ok": true,
+        "error": "",
+        "violations": [],
+        "best_seq": "TGTTCTGTTGACGTCATACGTCCCTCTCTGTTAATAATTACCAATAAATATAGGGCCAAGCTGTCTGACTGATACTATAACCAGTGTCCTCGGTTGCGATCGAATGTCAGAAAGACACGGAGCAATATAAAACTTTCTCCCGACAATATCGTCCGGGTCGGGAACACTTTAAAGAGTGCGCTCTCCCGAGCACTGGAATC",
+        "seconds": 0.6251273155212402
+      },
+      {
+        "env_id": 7,
+        "seed": 7001,
+        "fitness": 0.4249183315377075,
+        "target": 0.4249183315377075,
+        "offtarget": 0.0,
+        "penalty": 0.0,
+        "n_eval": 128,
+        "ok": true,
+        "error": "",
+        "violations": [],
+        "best_seq": "TCTCCGAACAAAGAACGATCTACGTCTTGGAACTTCACGTGGATCATATCCCACTTAACAAAGTACCGGGCGTATAAAATGCTCATAGAGCAGATTTTACTTGCGGTGAGGTCGTATATCATTTGTGTAAACCGGAAATTTGGTGTGTCCTGTGCGGTCTACGGTGGGGGAATGCAGCTGTTCTAGGAACCGATATTACA",
+        "seconds": 0.35341429710388184
+      },
+      {
+        "env_id": 8,
+        "seed": 8002,
+        "fitness": 0.6324830124038078,
+        "target": 0.7060906280007339,
+        "offtarget": 0.1968773111285086,
+        "penalty": 0.0,
+        "n_eval": 128,
+        "ok": true,
+        "error": "",
+        "violations": [],
+        "best_seq": "ACTAAGCTCGGCTATGGTCAGGGCACCTTGCAGTTTAATTCCATATCACTCTCCTTCTCTCTCTCTAAGACGGGGAGGGAGCCGCTACCTGTAAAGCTCAATACAATTTTAAAATATCCGGATTCAGACCCGCTACCCGTGAATTCGTGGTAAGAAGAACCTATCGTATAAGGGACATCATTTTCGATGCCGCTGTGCGT",
+        "seconds": 0.37354087829589844
+      },
+      {
+        "env_id": 9,
+        "seed": 9003,
+        "fitness": 0.5319379247146929,
+        "target": 0.5319379247146929,
+        "offtarget": 0.0,
+        "penalty": 0.0,
+        "n_eval": 128,
+        "ok": true,
+        "error": "",
+        "violations": [],
+        "best_seq": "GGCAGCTTAACTATGGTAATTAACTAGGGAGGGATCGCACGCATTCAAAATTGGAAGGAAATTGCGTTAAGGACGCGCCGCCTATTGCGCAAAGCAACCGTAGTATTAACAAGTTCACGGAGATAAATTCGCTGACAGGTGAGTATTTTGTAATACGAACCGTGACGGAAACTACCACATCAGCAATACAAGTGGCAAAT",
+        "seconds": 0.3429858684539795
+      }
+    ],
+    "violations": [],
+    "errors": []
+  },
+  "probe_detail": {
+    "mean": 0.2630535375389177,
+    "success_rate": 1.0,
+    "target": 0.29126868523965144,
+    "offtarget": 0.18664541826204567,
+    "penalty": 0.0,
+    "n_eval": 32.0,
+    "seconds": 1.0965428352355957,
+    "episodes": [
+      {
+        "env_id": 6,
+        "seed": 6000,
+        "fitness": 0.12924220142626902,
+        "target": 0.14330725180417486,
+        "offtarget": 0.1968773111285086,
+        "penalty": 0.0,
+        "n_eval": 32,
+        "ok": true,
+        "error": "",
+        "violations": [],
+        "best_seq": "GAAATCACCAGACCATTAATTTTCTTAAAGTTCCTCTTACGCGCAGATGCTATAGATTCACGTGTCTCCAAATACTCTCTCTCGATTCATAACTACTTCGGAGCGGGAACTGCGATTACCTCAGGAACATCCACCCCTCGTACGCAGTTCTCAATAAGCGTCTAAGGGTGAATGGTTACTTCATTATGCTCCCTGATCCT",
+        "seconds": 0.19261980056762695
+      },
+      {
+        "env_id": 7,
+        "seed": 7001,
+        "fitness": 0.2781089465683812,
+        "target": 0.3259094796892539,
+        "offtarget": 0.3333333333333333,
+        "penalty": 0.0,
+        "n_eval": 32,
+        "ok": true,
+        "error": "",
+        "violations": [],
+        "best_seq": "AGTACGGCCCGATTACACGAGACTTGTATGGGAACATTCAGACAAAGCGGAGTGTGATTTCCACTTGCGCAATAACTCGAGATCACTTAATTTACTTTAAGTTTCTTTTGACAGCTGCCGCTTCGGGAATTTGTCGTGAGATACTGTGGCGGTGTGTATGGGCCCTTACACGGTTCCACCTCGCGATGCTTCCGTAGATG",
+        "seconds": 0.2959606647491455
+      },
+      {
+        "env_id": 8,
+        "seed": 8002,
+        "fitness": 0.26091368049707053,
+        "target": 0.26091368049707053,
+        "offtarget": 0.0,
+        "penalty": 0.0,
+        "n_eval": 32,
+        "ok": true,
+        "error": "",
+        "violations": [],
+        "best_seq": "GCGTTCTAGCGGAAAACACATGCAGTCATTAAAACCGAGCTAGATACTTTAAACAAGATAAGCTCACGGGAGGGGTAGATTTTACATAAAGGCACAGTGGATGATGTCAGAATGGTCGGTGACTTCCCATAATAGAAATGATTTGCGCCCTCGTAGACGCCCTATATACTTGGGCGTCCCTCGGGGACTATGCTACTAGT",
+        "seconds": 0.35781431198120117
+      },
+      {
+        "env_id": 9,
+        "seed": 9003,
+        "fitness": 0.38394932166394996,
+        "target": 0.43494432896810636,
+        "offtarget": 0.21637102858634072,
+        "penalty": 0.0,
+        "n_eval": 32,
+        "ok": true,
+        "error": "",
+        "violations": [],
+        "best_seq": "GGACGCTTATCTATGATACTTAACAAGGGAGGGATAGCACGCATTCAAAATTGTAAGGAAATTGCGCTAAGGACGCGCCGCATACCGATATAAGCAACCGTTGTATGAACACATTCACGGTAAAAAAGTCACTGACAGGTGAGTAATTTGTAATACGAACCGTGACCGAAACTACCACATCAGCAATACAAGTGGCAAAT",
+        "seconds": 0.25014805793762207
+      }
+    ],
+    "violations": [],
+    "errors": []
+  },
+  "archive": [
+    {
+      "id": 0,
+      "gen": 0,
+      "parent": null,
+      "score": 0.45954930965850843,
+      "children": 1,
+      "origin": "seed"
+    },
+    {
+      "id": 1,
+      "gen": 1,
+      "parent": 0,
+      "score": 0.5091626263674079,
+      "children": 1,
+      "origin": "mutation"
+    },
+    {
+      "id": 5,
+      "gen": 5,
+      "parent": 1,
+      "score": 0.5337699715473113,
+      "children": 1,
+      "origin": "mutation"
+    },
+    {
+      "id": 7,
+      "gen": 7,
+      "parent": 5,
+      "score": 0.5561046862694561,
+      "children": 1,
+      "origin": "mutation"
+    },
+    {
+      "id": 8,
+      "gen": 8,
+      "parent": 7,
+      "score": 0.5989613748689532,
+      "children": 0,
+      "origin": "mutation"
+    }
+  ]
+}
+[done] numeric seed=0 in 94s rc=0
+[run ] numeric seed=1
+[01] 0 0.460 -> 0.470   (5s, loc 66->66)
+[02] 0 0.460 -> 0.509 + (3s, loc 66->66)
+[03] 2 0.509 -> 0.534 + (4s, loc 66->66)
+[04] 3 0.534 -> 0.440   (6s, loc 66->66)
+[05] 3 0.534 -> 0.534   (6s, loc 66->66)
+[06] 3 0.534 -> 0.489   (5s, loc 66->66)
+[07] 3 0.534 -> 0.534   (4s, loc 66->66)
+[08] 3 0.534 -> 0.489   (3s, loc 66->66)
+[09] 3 0.534 -> 0.509   (4s, loc 66->66)
+[10] 2 0.509 -> 0.534 + (6s, loc 66->66)
+[11] 3 0.534 -> 0.358   (5s, loc 66->66)
+[12] 3 0.534 -> 0.489   (5s, loc 66->66)
+[13] 10 0.534 -> 0.358   (4s, loc 66->66)
+[14] 3 0.534 -> 0.415   (6s, loc 66->66)
+[15] 3 0.534 -> 0.489   (6s, loc 66->66)
+{
+  "condition": "numeric",
+  "generations": 15,
+  "seed_val": 0.45954930965850843,
+  "best_val": 0.5337699715473113,
+  "best_gen": 3,
+  "best_node": 3,
+  "test_best": 0.538339045097545,
+  "test_seed": 0.43067416460525404,
+  "probe32_best": 0.17824238798464986,
+  "probe32_seed": 0.22400907308193452,
+  "n_accepted": 3,
+  "n_failed": 0,
+  "margin": 0.015,
+  "loc_best": 66,
+  "test_detail": {
+    "mean": 0.538339045097545,
+    "success_rate": 1.0,
+    "target": 0.5820150368865811,
+    "offtarget": 0.14728948841720407,
+    "penalty": 0.0,
+    "n_eval": 128.0,
+    "seconds": 1.1525750160217285,
+    "episodes": [
+      {
+        "env_id": 6,
+        "seed": 6000,
+        "fitness": 0.5447390133802679,
+        "target": 0.5447390133802679,
+        "offtarget": 0.0,
+        "penalty": 0.0,
+        "n_eval": 128,
+        "ok": true,
+        "error": "",
+        "violations": [],
+        "best_seq": "GAAATCACCAGACCATTAATTATCTTAAAGTTCCTCTTCCGCTCAGATGCTATAGATTCACGTGTCTCCAAATACGCACCATCGACTCATAACCACTTCGGAGTGACGTCAGCAATAACCTCACTCTCTCTCGTTAATAATTACCAGTTCTCAACAAGCGTCTAAGGTTGAAGGGTTAATTCATGATGCTCCCTGATGCT",
+        "seconds": 0.35631561279296875
+      },
+      {
+        "env_id": 7,
+        "seed": 7001,
+        "fitness": 0.6137717799493043,
+        "target": 0.6916236756269348,
+        "offtarget": 0.2558246203354829,
+        "penalty": 0.0,
+        "n_eval": 128,
+        "ok": true,
+        "error": "",
+        "violations": [],
+        "best_seq": "CTTCTGCCTTATCTTGGTGATCGTTATCACGACGTCTAAAGTTAGTAATTACACCCAGCTGTATATGCCCGCATTTTCTATATTGATGCGCCGTTTAAAACCCATGCGTTCGCTTAATAATTACGAGCAAACTTGACCGTACTGCTATAGAAAGCAGAGGGAGTCGAGCGCTAACAAAGCTTGCACAGGTGACAGCTATC",
+        "seconds": 0.2816808223724365
+      },
+      {
+        "env_id": 8,
+        "seed": 8002,
+        "fitness": 0.5554869850404066,
+        "target": 0.5554869850404066,
+        "offtarget": 0.0,
+        "penalty": 0.0,
+        "n_eval": 128,
+        "ok": true,
+        "error": "",
+        "violations": [],
+        "best_seq": "ACTACGATCGGCTTTAGTCAGGCCACCTTGCAGTTTAATTCCATATCATTCTCCTTAAAGGGGAGGGAGAGGTCAATTTAGCCGCTACCTGTAAAGCTCAATAAGATTTTAAAATATCCGGATTAAAACCCGCTACACGTGAATTCATGGTAAGAAGAGCCTCTCTAGGTCATGACATCATTGTCTCTCTCTCTGTACGT",
+        "seconds": 0.2610480785369873
+      },
+      {
+        "env_id": 9,
+        "seed": 9003,
+        "fitness": 0.43935840202020143,
+        "target": 0.536210473498715,
+        "offtarget": 0.3333333333333333,
+        "penalty": 0.0,
+        "n_eval": 128,
+        "ok": true,
+        "error": "",
+        "violations": [],
+        "best_seq": "GGACGCTTATCTATGATAATTAACAAGGGAGGGATCGCACGCATTCAAAACTGTAAGGAAATTGAACACAGGACGTTGCGCAAACCGATATAAGCAACCGTTGTACTAGGTCATTCACGGTAACAAAGTCGCTGACAGCTGAGTACTTTGTAATACGACCCGTGACCGAAACTACCCCATCAGCAATACAAGTGGCAAAT",
+        "seconds": 0.25353050231933594
+      }
+    ],
+    "violations": [],
+    "errors": []
+  },
+  "probe_detail": {
+    "mean": 0.17824238798464986,
+    "success_rate": 1.0,
+    "target": 0.20848336423630495,
+    "offtarget": 0.26193680233904554,
+    "penalty": 0.0,
+    "n_eval": 32.0,
+    "seconds": 0.9256289005279541,
+    "episodes": [
+      {
+        "env_id": 6,
+        "seed": 6000,
+        "fitness": 0.15906022547702445,
+        "target": 0.2115954330318665,
+        "offtarget": 0.4980428474365081,
+        "penalty": 0.0,
+        "n_eval": 32,
+        "ok": true,
+        "error": "",
+        "violations": [],
+        "best_seq": "AACGGCCAGCAGTGCCTCTCCCTGACCTCGAGCCTACATATTGTCAACTGTTTAGGCAAAATATGATAGAGTGTAAAGAACAATGTTAAGGGGGCCATCTTTGCCCCTAGTAACCCTGTATATTGACGTCAATGCTTCTCATAAACATGATCAGACGTGTGAAGCTATACACAAAGTTGCTTATTCTTCCAAACTTATGG",
+        "seconds": 0.16583538055419922
+      },
+      {
+        "env_id": 7,
+        "seed": 7001,
+        "fitness": 0.23554368331880537,
+        "target": 0.2760282264261754,
+        "offtarget": 0.3333333333333333,
+        "penalty": 0.0,
+        "n_eval": 32,
+        "ok": true,
+        "error": "",
+        "violations": [],
+        "best_seq": "CCCAATTGGGAACCTCTAGCTCTCTCTGTACTACGCAAATCTATAGCCGTGCAAGAGCAGCTGTGCCCAAGCGAATACGTACGAAAGAGAGCATTTACGTTTTCCTCATTCAGGTGGACACTCTAGATTTATAACGCTTAGCCTGATCTAAGACAGTCCCCCAGCAAGTCATAAATGGCACTTTAGTAAGGCGCGAGTAC",
+        "seconds": 0.1909327507019043
+      },
+      {
+        "env_id": 8,
+        "seed": 8002,
+        "fitness": 0.10796976966019478,
+        "target": 0.10796976966019478,
+        "offtarget": 0.0,
+        "penalty": 0.0,
+        "n_eval": 32,
+        "ok": true,
+        "error": "",
+        "violations": [],
+        "best_seq": "ACTACGATCGGCTTTGGTCAGGGCACCTTGCAGTTTAATTCCATATCCTTCTCCTTAAAGGTGACTAAGACGTTAATTTAGCCGCTACCTGTAAAGCTCAATAAAATTTTAAAATATCCGGATTCAGACCCGCTACCCGTGAATTCATGGTAAGAAGAGCCTATCGTCCATGTGACATCATTTTCGATGCCACTGTGCGT",
+        "seconds": 0.3088960647583008
+      },
+      {
+        "env_id": 9,
+        "seed": 9003,
+        "fitness": 0.21039587348257482,
+        "target": 0.2383400278269831,
+        "offtarget": 0.21637102858634072,
+        "penalty": 0.0,
+        "n_eval": 32,
+        "ok": true,
+        "error": "",
+        "violations": [],
+        "best_seq": "GGACGCTTATCTATGATAATTAACAAGGGAGGGATAGCACGCATTCAAAATTGTGAGGAAATTTCTGTAAGGACGCGCCGCCTACCGATATAAGCAACCGTTGTATTAACACATTCACGGTGACAAAGTCACTGACAGGTGAGTACTTTGTAATACGAACCGTGACCGGAACTACCACATCAGCAATACAAGTGGCAAAT",
+        "seconds": 0.2599647045135498
+      }
+    ],
+    "violations": [],
+    "errors": []
+  },
+  "archive": [
+    {
+      "id": 0,
+      "gen": 0,
+      "parent": null,
+      "score": 0.45954930965850843,
+      "children": 1,
+      "origin": "seed"
+    },
+    {
+      "id": 2,
+      "gen": 2,
+      "parent": 0,
+      "score": 0.5091626263674079,
+      "children": 2,
+      "origin": "mutation"
+    },
+    {
+      "id": 3,
+      "gen": 3,
+      "parent": 2,
+      "score": 0.5337699715473113,
+      "children": 0,
+      "origin": "mutation"
+    },
+    {
+      "id": 10,
+      "gen": 10,
+      "parent": 2,
+      "score": 0.5337699715473113,
+      "children": 0,
+      "origin": "mutation"
+    }
+  ]
+}
+[done] numeric seed=1 in 89s rc=0
+[run ] numeric seed=2
+[01] 0 0.460 -> 0.509 + (4s, loc 66->66)
+[02] 1 0.509 -> 0.503   (5s, loc 66->66)
+[03] 1 0.509 -> 0.535 + (5s, loc 66->66)
+[04] 3 0.535 -> 0.525   (5s, loc 66->66)
+[05] 3 0.535 -> 0.525   (3s, loc 66->66)
+[06] 3 0.535 -> 0.489   (4s, loc 66->66)
+[07] 3 0.535 -> 0.525   (3s, loc 66->66)
+[08] 3 0.535 -> 0.489   (4s, loc 66->66)
+[09] 3 0.535 -> 0.525   (4s, loc 66->66)
+[10] 3 0.535 -> 0.489   (3s, loc 66->66)
+[11] 3 0.535 -> 0.525   (5s, loc 66->66)
+[12] 3 0.535 -> 0.579 + (4s, loc 66->66)
+[13] 12 0.579 -> 0.518   (5s, loc 66->66)
+[14] 12 0.579 -> 0.300   (15s, loc 66->63)
+[15] 12 0.579 -> 0.572   (4s, loc 66->66)
+{
+  "condition": "numeric",
+  "generations": 15,
+  "seed_val": 0.45954930965850843,
+  "best_val": 0.5794693619643521,
+  "best_gen": 12,
+  "best_node": 12,
+  "test_best": 0.543685859106376,
+  "test_seed": 0.43067416460525404,
+  "probe32_best": 0.2609748760629862,
+  "probe32_seed": 0.22400907308193452,
+  "n_accepted": 3,
+  "n_failed": 0,
+  "margin": 0.015,
+  "loc_best": 66,
+  "test_detail": {
+    "mean": 0.543685859106376,
+    "success_rate": 1.0,
+    "target": 0.5887273485718056,
+    "offtarget": 0.1574048420752975,
+    "penalty": 0.0,
+    "n_eval": 128.0,
+    "seconds": 1.625826358795166,
+    "episodes": [
+      {
+        "env_id": 6,
+        "seed": 6000,
+        "fitness": 0.48425231515486217,
+        "target": 0.5428010090180617,
+        "offtarget": 0.21637102858634072,
+        "penalty": 0.0,
+        "n_eval": 128,
+        "ok": true,
+        "error": "",
+        "violations": [],
+        "best_seq": "AACGACCAGCAGGGCTGGCAGCTGTAATAAAGCTTACATGACGTCAACTTTTTAGTTAATAATTACTAGCATGTAAAGAACAATGTTACGGAGATCATCTTTGCCCCTAGGCACCTTGTATATCGCGTCACACGCTTCTCTTGGACATGGTTAGACGTATGAAGCTGTAACGCTCTCTCCCTATCCTTCTACACTTATGG",
+        "seconds": 0.4896683692932129
+      },
+      {
+        "env_id": 7,
+        "seed": 7001,
+        "fitness": 0.7118009208589954,
+        "target": 0.7118009208589954,
+        "offtarget": 0.0,
+        "penalty": 0.0,
+        "n_eval": 128,
+        "ok": true,
+        "error": "",
+        "violations": [],
+        "best_seq": "CCCTTGCATATACATAAAGATATATTTTGGCAGCTGTACAGCCGCGCTATAATTAAGTAGGAAGTTCTCTATGACAAAGATGAGCAGCTGCTCATCGTCCGTCTTGTGGCTCACGTGTTATCGTCACTCTAAGCCGTTGGCACCTCAGAAGTGCACGTTCTAAATCTATAAAAAGGGATTATGCAACCCGACAATTCTAA",
+        "seconds": 0.5086638927459717
+      },
+      {
+        "env_id": 8,
+        "seed": 8002,
+        "fitness": 0.5091461452827871,
+        "target": 0.5683999639777704,
+        "offtarget": 0.1968773111285086,
+        "penalty": 0.0,
+        "n_eval": 128,
+        "ok": true,
+        "error": "",
+        "violations": [],
+        "best_seq": "GCGTCCTAGCGGAAAACTCAGGCAGTCGTTAAAACCGAGCTAGATACTTTAAAAAATTTGGGTTCACTCTCTCTGTAGATTTTATATAAAGCCACAGTGGGGAGGGCCAGAATGGTCGGTGACTTCCCATGATAGAAATGATTTGCGCCCTCGCACGTGCCCTATATAGTTGGCCGTCCCTCGAGAACCACGTGACTAGT",
+        "seconds": 0.36008167266845703
+      },
+      {
+        "env_id": 9,
+        "seed": 9003,
+        "fitness": 0.4695440551288594,
+        "target": 0.5319075004323952,
+        "offtarget": 0.21637102858634072,
+        "penalty": 0.0,
+        "n_eval": 128,
+        "ok": true,
+        "error": "",
+        "violations": [],
+        "best_seq": "GGTTGCGCAACTATGATAATTAACAAGGGAGGGACAGCTGGCATTCTAAGTTGTAAGGGAATTGATAGATAAACGCGCCGCCTCGCGATATAAGCAACCGTTGTCTTAACACATTCAGAGTATCAAATTTTCTGACAGGTGAGTACTTTGTAATACGAACCCTGACCGAACCTCCCTCATCAGCACTTCAAGACGCAAAT",
+        "seconds": 0.2674124240875244
+      }
+    ],
+    "violations": [],
+    "errors": []
+  },
+  "probe_detail": {
+    "mean": 0.2609748760629862,
+    "success_rate": 1.0,
+    "target": 0.29249956096431956,
+    "offtarget": 0.18664541826204567,
+    "penalty": 0.0,
+    "n_eval": 32.0,
+    "seconds": 0.6144061088562012,
+    "episodes": [
+      {
+        "env_id": 6,
+        "seed": 6000,
+        "fitness": 0.16452145577085026,
+        "target": 0.16452145577085026,
+        "offtarget": 0.0,
+        "penalty": 0.0,
+        "n_eval": 32,
+        "ok": true,
+        "error": "",
+        "violations": [],
+        "best_seq": "TGTTCAGATGTTCTCCGACGTGCAGAAACGTTAATAATTACCAATAAATATAGGACCAAGGTGTCTGACTGGTATTTTAACCAATGTCCTCAGATGCGATCGAATGTCAGAAAGACACGGAGAAATATAAAACTCTCTCCCGACAATATCGTCCGGGTCGGGAAAACTCGTTTTAGTGCGCTCTCCCGAGCACTGGAATA",
+        "seconds": 0.1894056797027588
+      },
+      {
+        "env_id": 7,
+        "seed": 7001,
+        "fitness": 0.30241886289384706,
+        "target": 0.3543977116526,
+        "offtarget": 0.3333333333333333,
+        "penalty": 0.0,
+        "n_eval": 32,
+        "ok": true,
+        "error": "",
+        "violations": [],
+        "best_seq": "CCCAATTGGGAACCTATAACTCTCTCTGTACTACGCAATTCTATAGCCGTGCAAAAGACGGAGTGCCCAAGCGAATACGTACGAAAGAAAGCATTTACGTTTTCCTCATTCAGGTGGACACTCTAGATTTATAACGCTTAGCCTGATCTATATAAAGCTCCCAGCAAGTCATAAATGGCTCTTTAGTAAGGCGCGAGTAC",
+        "seconds": 0.14460039138793945
+      },
+      {
+        "env_id": 8,
+        "seed": 8002,
+        "fitness": 0.15269974905177974,
+        "target": 0.17047076299132002,
+        "offtarget": 0.1968773111285086,
+        "penalty": 0.0,
+        "n_eval": 32,
+        "ok": true,
+        "error": "",
+        "violations": [],
+        "best_seq": "ACTACGATCGGCTATGGTCAGGGCACCTTGCAGTTTAATTCCATACACGTGTCCTTCTCTCTCTCTAAGACGTTTATTTAGCCGCTACCTGTAAAGCTCAATAAAATTTTAAAATATCCGGATTCAGACCCGCTACCCGTGAATTCATGGTAAGAAGAGCCTCTCGTCCATCTGACATCATTTTCGATGCCGCTGTGCGT",
+        "seconds": 0.13939857482910156
+      },
+      {
+        "env_id": 9,
+        "seed": 9003,
+        "fitness": 0.4242594365354678,
+        "target": 0.48060831344250793,
+        "offtarget": 0.21637102858634072,
+        "penalty": 0.0,
+        "n_eval": 32,
+        "ok": true,
+        "error": "",
+        "violations": [],
+        "best_seq": "GGACGCTTATCTATGATAATTAACAAGGGAGGGATAGCACGCATTCAAACTTGTAAGGAAATTGCTTTAAGGACGCGCCGCCTATTGCGCAAAGCAACCGTTGTATTAACACATTCACGGTAACAAATTCACTGACAGGTGAGTATTTTGTAATACGAACCGTGACCGAAACTACCACATCAGCAATACAGGTGGCAAAT",
+        "seconds": 0.14100146293640137
+      }
+    ],
+    "violations": [],
+    "errors": []
+  },
+  "archive": [
+    {
+      "id": 0,
+      "gen": 0,
+      "parent": null,
+      "score": 0.45954930965850843,
+      "children": 1,
+      "origin": "seed"
+    },
+    {
+      "id": 1,
+      "gen": 1,
+      "parent": 0,
+      "score": 0.5091626263674079,
+      "children": 1,
+      "origin": "mutation"
+    },
+    {
+      "id": 3,
+      "gen": 3,
+      "parent": 1,
+      "score": 0.5351180372509651,
+      "children": 1,
+      "origin": "mutation"
+    },
+    {
+      "id": 12,
+      "gen": 12,
+      "parent": 3,
+      "score": 0.5794693619643521,
+      "children": 0,
+      "origin": "mutation"
+    }
+  ]
+}
+[done] numeric seed=2 in 97s rc=0
+[run ] noval seed=0
+[01] error: Traceback (most recent call last):
+  File "D:\shawn\git\RSI\rsi-cre\rsicre\_child.py", line 143, in main
+    b
+[02] 0 0.460 -> 0.509 + (3s, loc 66->66)
+[03] 1 0.509 -> 0.477   (9s, loc 66->70)
+[04] error: Traceback (most recent call last):
+  File "D:\shawn\git\RSI\rsi-cre\rsicre\_child.py", line 143, in main
+    b
+[05] error: Traceback (most recent call last):
+  File "D:\shawn\git\RSI\rsi-cre\rsicre\_child.py", line 143, in main
+    b
+[06] 1 0.509 -> 0.469   (13s, loc 66->85)
+[07] error: Traceback (most recent call last):
+  File "D:\shawn\git\RSI\rsi-cre\rsicre\_child.py", line 143, in main
+    b
+[08] 1 0.509 -> 0.457   (9s, loc 66->68)
+[09] 1 0.509 -> 0.406   (7s, loc 66->64)
+[10] 1 0.509 -> 0.406   (7s, loc 66->63)
+[11] error: Traceback (most recent call last):
+  File "D:\shawn\git\RSI\rsi-cre\rsicre\_child.py", line 143, in main
+    b
+[12] 1 0.509 -> 0.534   (4s, loc 66->66)
+[13] 1 0.509 -> 0.599 + (9s, loc 66->67)
+[14] 8 0.599 -> 0.554   (5s, loc 67->67)
+[15] 8 0.599 -> 0.561   (4s, loc 67->67)
+{
+  "condition": "noval",
+  "generations": 15,
+  "seed_val": 0.45954930965850843,
+  "best_val": 0.5985501744607687,
+  "best_gen": 13,
+  "best_node": 8,
+  "test_best": 0.5779066882321988,
+  "test_seed": 0.43067416460525404,
+  "probe32_best": 0.4034574713310709,
+  "probe32_seed": 0.22400907308193452,
+  "n_accepted": 2,
+  "n_failed": 5,
+  "margin": 0.015,
+  "loc_best": 67,
+  "test_detail": {
+    "mean": 0.5779066882321988,
+    "success_rate": 1.0,
+    "target": 0.6551692421243014,
+    "offtarget": 0.2229493674233813,
+    "penalty": 0.0,
+    "n_eval": 128.0,
+    "seconds": 1.6756031513214111,
+    "episodes": [
+      {
+        "env_id": 6,
+        "seed": 6000,
+        "fitness": 0.5636815680514445,
+        "target": 0.7402870276269216,
+        "offtarget": 0.47854912997867594,
+        "penalty": 0.0,
+        "n_eval": 128,
+        "ok": true,
+        "error": "",
+        "violations": [],
+        "best_seq": "AGGCAGTTAACAATTACTTTGCCAGCTGAAGATAGAGGTCAGAGGATACCCTTGATCTGGGATGACGTCAGGAGGCTCTCTCTAATTATCCTGGATTCACGTGTAATTGCGCAAATAGCTTGGTACCATATATATGTGGTCCAGTAGGACCAAGCGGTTTTGATTACAGGACAGAGCTCGCGAAGGAGGTGATATTTGCC",
+        "seconds": 0.44124794006347656
+      },
+      {
+        "env_id": 7,
+        "seed": 7001,
+        "fitness": 0.682299280070689,
+        "target": 0.682299280070689,
+        "offtarget": 0.0,
+        "penalty": 0.0,
+        "n_eval": 128,
+        "ok": true,
+        "error": "",
+        "violations": [],
+        "best_seq": "TCCGTCGCTGTCAGGTCATCACAGGAAGTCAACGCAACAAAGAGGCGGTAAATAATTCACGTGCAAAAGTAATGAAGGTGGGAGGGGTACTACCGGGGTTTATAAAGAAGACAGCTGGCGAATTGCCAAAGTTTGTCCGGCACAAATCGTTGACAGGTTAGCGGACTAGTTTGTGCGTTTATAAGTGTTAGTAAACCTGA",
+        "seconds": 0.4282262325286865
+      },
+      {
+        "env_id": 8,
+        "seed": 8002,
+        "fitness": 0.5530502866101206,
+        "target": 0.6174136166983872,
+        "offtarget": 0.1968773111285086,
+        "penalty": 0.0,
+        "n_eval": 128,
+        "ok": true,
+        "error": "",
+        "violations": [],
+        "best_seq": "ACAGGAAGGAACCATATGGGGAGGGGGGTCACAATAATTGACGTCACTGGATAGTTATTAATTACAACAATATCTAGCATGATTTTATAAAGCCGAGCGTCCACGTGGAATACTTTCCTGTCGAGAACTGTCAGTATCACTCTCTCTTATATTGCCACACTTCATCAGGGCATTTAAACGGGATTATTGTGGGCGCAAAC",
+        "seconds": 0.5171687602996826
+      },
+      {
+        "env_id": 9,
+        "seed": 9003,
+        "fitness": 0.5125956181965414,
+        "target": 0.580677044101208,
+        "offtarget": 0.21637102858634072,
+        "penalty": 0.0,
+        "n_eval": 128,
+        "ok": true,
+        "error": "",
+        "violations": [],
+        "best_seq": "TAACGACTTTGCGCAAGAATCATGTTAGGTCATCACGTGAACCGGAAGTCATCCGTAAAGGTTTCCCGTCCATCATGAAGTACTATACTGATGTCAGCTGGGGAGGGAGACGCAGACAAAGAGAACCTAGCACGATACAAATACACGTAACTCCACGGTGAAGGACTCGGGAAACACGGTACCTTAATTTTTCTTTTTTC",
+        "seconds": 0.28896021842956543
+      }
+    ],
+    "violations": [],
+    "errors": []
+  },
+  "probe_detail": {
+    "mean": 0.4034574713310709,
+    "success_rate": 1.0,
+    "target": 0.6084062398444354,
+    "offtarget": 0.6096059190454043,
+    "penalty": 0.01803829605214463,
+    "n_eval": 32.0,
+    "seconds": 0.93314528465271,
+    "episodes": [
+      {
+        "env_id": 6,
+        "seed": 6000,
+        "fitness": 0.4727537566652294,
+        "target": 0.7941902317818343,
+        "offtarget": 0.8118824633120093,
+        "penalty": 0.0,
+        "n_eval": 32,
+        "ok": true,
+        "error": "",
+        "violations": [],
+        "best_seq": "AGGCTGTTAATAATTACTTTGCCAGCTGAAGATAGAGGTCAGAGGATACCCTTGATCTGGGATGACGTCAGGAGGCTCTCTCTAATTATCCTGGATTCACGTGTAAACAAAGTGATAGCTTGGTACCATATATATGTGGTCCTGTAGGACCAAGCGGTTTTGATTACAGGACAGAGCTTGCGAGGGAGGTGATATTTGCC",
+        "seconds": 0.24347662925720215
+      },
+      {
+        "env_id": 7,
+        "seed": 7001,
+        "fitness": 0.4181711445121608,
+        "target": 0.5906220714203696,
+        "offtarget": 0.6635885112350843,
+        "penalty": 0.0,
+        "n_eval": 32,
+        "ok": true,
+        "error": "",
+        "violations": [],
+        "best_seq": "CAATGTTAATAATTACTATAAAGGAACAAAGCAGCTGGCACGTGGACGTCATTTATTGGATGTCGCTTTACTATGCTCTCTCTCTGCAGGACATTAGATAAGAGCAGTCTGGGAGGGCAGGTCAATGCTCGAGTCGGTGTAGCGGTTGATATTTAGCAGATTTTGAGCCGGATCTTGAGTATCCGTAAAGATACATTCTG",
+        "seconds": 0.18195462226867676
+      },
+      {
+        "env_id": 8,
+        "seed": 8002,
+        "fitness": 0.3657003622988544,
+        "target": 0.4681356120743299,
+        "offtarget": 0.41324833971484926,
+        "penalty": 0.0,
+        "n_eval": 32,
+        "ok": true,
+        "error": "",
+        "violations": [],
+        "best_seq": "ATTGCGCAAAGCCTTATGGGGAGGGATGTCACAATAATTGACGTCACTGGATAGGTTAATAATTACACAAAGTCTAGCATGATTTTATAAAGCCGAGCGTCCACGTGGGATACTTTCCTGTCGAGAACTGCCAGTATCATTACAGTATCTATTGCAACCCTTTATCAGGGCATTTAACCGGAATTATTGTGGGCGCAAAC",
+        "seconds": 0.2018265724182129
+      },
+      {
+        "env_id": 9,
+        "seed": 9003,
+        "fitness": 0.3572046218480391,
+        "target": 0.580677044101208,
+        "offtarget": 0.5497043619196741,
+        "penalty": 0.07215318420857852,
+        "n_eval": 32,
+        "ok": true,
+        "error": "",
+        "violations": [],
+        "best_seq": "TTACGACTTTGCGCAAGAATCAGGCTAGGTCATCACGTGAAACGGAAGTCATCCGTAAAGGTTGCCCGTCCATCATGAAGTACTATAATGACGTCAGCTGGGGAGGGAGACGCAAACAAAGAGAACCTAGCACGAGACAAATACACGTATCTCCACGGTGAAGGACGGGGGAAACACGGTACCTTAATTTTTCTTTTTCC",
+        "seconds": 0.30588746070861816
+      }
+    ],
+    "violations": [],
+    "errors": []
+  },
+  "archive": [
+    {
+      "id": 0,
+      "gen": 0,
+      "parent": null,
+      "score": 0.45954930965850843,
+      "children": 1,
+      "origin": "seed"
+    },
+    {
+      "id": 1,
+      "gen": 2,
+      "parent": 0,
+      "score": 0.5091626263674079,
+      "children": 1,
+      "origin": "mutation"
+    },
+    {
+      "id": 8,
+      "gen": 13,
+      "parent": 1,
+      "score": 0.5985501744607687,
+      "children": 0,
+      "origin": "mutation"
+    }
+  ]
+}
+[done] noval seed=0 in 181s rc=0
+[run ] noval seed=1
+[01] error: SyntaxError: expected an indented block after 'while' statement on line 46 (<candidate>, line 47)
+[02] 0 0.460 -> 0.435 + (7s, loc 66->61)
+[03] 0 0.460 -> 0.326   (6s, loc 66->61)
+[04] 0 0.460 -> 0.403   (7s, loc 66->61)
+[05] 0 0.460 -> 0.236   (6s, loc 66->66)
+[06] error: Traceback (most recent call last):
+  File "D:\shawn\git\RSI\rsi-cre\rsicre\_child.py", line 143, in main
+    b
+[07] error: Traceback (most recent call last):
+  File "D:\shawn\git\RSI\rsi-cre\rsicre\_child.py", line 143, in main
+    b
+[08] 0 0.460 -> 0.444 + (7s, loc 66->63)
+[09] error: Traceback (most recent call last):
+  File "D:\shawn\git\RSI\rsi-cre\rsicre\_child.py", line 143, in main
+    b
+[10] 0 0.460 -> 0.595 + (8s, loc 66->65)
+[11] 6 0.595 -> 0.495   (5s, loc 65->65)
+[12] 6 0.595 -> 0.443   (8s, loc 65->65)
+[13] 6 0.595 -> 0.495   (15s, loc 65->65)
+[14] 6 0.595 -> 0.495   (5s, loc 65->65)
+[15] 6 0.595 -> 0.495   (8s, loc 65->66)
+{
+  "condition": "noval",
+  "generations": 15,
+  "seed_val": 0.45954930965850843,
+  "best_val": 0.5954749242086227,
+  "best_gen": 10,
+  "best_node": 6,
+  "test_best": 0.4108216881327773,
+  "test_seed": 0.43067416460525404,
+  "probe32_best": 0.21407510635144986,
+  "probe32_seed": 0.22400907308193452,
+  "n_accepted": 3,
+  "n_failed": 4,
+  "margin": 0.015,
+  "loc_best": 65,
+  "test_detail": {
+    "mean": 0.4108216881327773,
+    "success_rate": 1.0,
+    "target": 0.42176243450488926,
+    "offtarget": 0.05409275714658518,
+    "penalty": 0.0,
+    "n_eval": 128.0,
+    "seconds": 1.7198727130889893,
+    "episodes": [
+      {
+        "env_id": 6,
+        "seed": 6000,
+        "fitness": 0.3691198786099154,
+        "target": 0.3691198786099154,
+        "offtarget": 0.0,
+        "penalty": 0.0,
+        "n_eval": 128,
+        "ok": true,
+        "error": "",
+        "violations": [],
+        "best_seq": "AAAAATTATCGGCCGAATTGCTGCAGATTCCTTTTGTAGTTGCGAAGCGCTCGAGCGTTAATAATTACTAGACAAGAAACGGGTCTATATTTCTCCATCGGAGAGCTGCGATCGTGATCAGTGGACCAGACGTACTTATAGGATTTTAACCCTAGAGTTAGTTTGACGTCAGTGTACAAATACATAACCAGTCGCCCCCT",
+        "seconds": 0.4376668930053711
+      },
+      {
+        "env_id": 7,
+        "seed": 7001,
+        "fitness": 0.6095094647590374,
+        "target": 0.6095094647590374,
+        "offtarget": 0.0,
+        "penalty": 0.0,
+        "n_eval": 128,
+        "ok": true,
+        "error": "",
+        "violations": [],
+        "best_seq": "CAGATCCTGAATATCCGTAAATGCCGTCATTGGAAACCTTACAGCTGTTATATGATGGGAGGGAGTTAGCAAAATGACAAAGATGATGTTGTTCTCGTCGTCCGTCTTGTCGCAAGTGAACTACCGTAACTCTAGGCGGTTGGCACCTCAGAAGTGCACGTTATAATTCTATAAAGAGGGATGATGCAAACCGACAGTTC",
+        "seconds": 0.34302639961242676
+      },
+      {
+        "env_id": 8,
+        "seed": 8002,
+        "fitness": 0.33821751973111525,
+        "target": 0.3819805052195632,
+        "offtarget": 0.21637102858634072,
+        "penalty": 0.0,
+        "n_eval": 128,
+        "ok": true,
+        "error": "",
+        "violations": [],
+        "best_seq": "AGTGGCCCCATAGAGATGTTTATATAAAGTAGGGAGGGCATTTGTCATTTTAGACATGTGCGGCAACACAGTGACTGTCGTCGGACCTTGATGTGTGCTGCCTCCAATTCGCACAAGTGATTACTACTTTTTGGTGGATACTGAACTAGGCGATGTTGCCATTGCCACTGAGGGATCTCTTTCTACTCTAGTAGGCTTAA",
+        "seconds": 0.4854412078857422
+      },
+      {
+        "env_id": 9,
+        "seed": 9003,
+        "fitness": 0.3264398894310411,
+        "target": 0.3264398894310411,
+        "offtarget": 0.0,
+        "penalty": 0.0,
+        "n_eval": 128,
+        "ok": true,
+        "error": "",
+        "violations": [],
+        "best_seq": "TTCCGAAGATAAGTTGGTAAGACGCGGCAAGAAGTCCGTATATCCGCTTGATGCTAGTGCTCGATGAAAATATTGCGCAAGTGATGCGTTATTCATATATTTGACCGAAGTGCTACGTGGAGGGGTGATGTGCATAATTATGTATCCATACTGCTGGCGACGCATTATTGTCTAGCGTGACGTCACTAAACGAACGAGTA",
+        "seconds": 0.4537382125854492
+      }
+    ],
+    "violations": [],
+    "errors": []
+  },
+  "probe_detail": {
+    "mean": 0.21407510635144986,
+    "success_rate": 1.0,
+    "target": 0.23552265643665232,
+    "offtarget": 0.16885661027679616,
+    "penalty": 0.0,
+    "n_eval": 32.0,
+    "seconds": 1.0011944770812988,
+    "episodes": [
+      {
+        "env_id": 6,
+        "seed": 6000,
+        "fitness": 0.16904486821852968,
+        "target": 0.1966592431172205,
+        "offtarget": 0.2816718188501674,
+        "penalty": 0.0,
+        "n_eval": 32,
+        "ok": true,
+        "error": "",
+        "violations": [],
+        "best_seq": "CAGTGCTTAACCAGGCTAGGCGTTTTTGGTTACCAGCTGGACAATAGAAGAAGGAGGATACCCTTGATCTGGGTCCAATCCTTCTGACTTATAATAATTATCCTGGATTTCACAATACGCCTACTGATAGCTTGGTACCATATATATGTGGTTCTGTAGGATGACGTCATTTTGATTACAGGACAGAGCTTGCGAGGGAG",
+        "seconds": 0.27602219581604004
+      },
+      {
+        "env_id": 7,
+        "seed": 7001,
+        "fitness": 0.3766307583337655,
+        "target": 0.3766307583337655,
+        "offtarget": 0.0,
+        "penalty": 0.0,
+        "n_eval": 32,
+        "ok": true,
+        "error": "",
+        "violations": [],
+        "best_seq": "ATCGTCGATGAACACGAACTTCCTTATCAATAAGTTCGACCTTTGTTATAGGCGAGAGGTTTGTGGCAGTATTAAGAAACTGGTGCGTTATTAACAACATAAGACTAAATGGAAAACAAAGTGACTCGGCACGTCACCAGTATATTGTCGCAAGACGATTGGGCACTACCCGACGAAGTTCTTCCTCGGGTTCCTCAGTC",
+        "seconds": 0.33960390090942383
+      },
+      {
+        "env_id": 8,
+        "seed": 8002,
+        "fitness": 0.22085376129131076,
+        "target": 0.2790295867334298,
+        "offtarget": 0.3937546222570172,
+        "penalty": 0.0,
+        "n_eval": 32,
+        "ok": true,
+        "error": "",
+        "violations": [],
+        "best_seq": "AGTGGCCCCATAAAGATGTGTAGTGGCTATAAGATTGTCATCTGTCGTTTTAGACATGTGCGCCAACACCGTGACTGTCGTCGGGCCTTGATGTCTGCTGCCTCCAATTCGCACAAGTGATTACTACTATGTGGTGGATACGGAACTAGGCGCGGTTGCAATTGCCACTGAGAGATCTCTCTCTACTCTAGTAGACTTAA",
+        "seconds": 0.20369243621826172
+      },
+      {
+        "env_id": 9,
+        "seed": 9003,
+        "fitness": 0.08977103756219343,
+        "target": 0.08977103756219343,
+        "offtarget": 0.0,
+        "penalty": 0.0,
+        "n_eval": 32,
+        "ok": true,
+        "error": "",
+        "violations": [],
+        "best_seq": "GGGCGCTTATCTATGATTATTGACGATTCGACGATAGCACGCATTCAAAATTGTAAGGAAATTGCTTTAAGGACGCGCCGCCTACCGATAGTTAATAATTACGTATCAACACATTCACGGTTAGATTTTCACTGACAGGTGAGTACTTTGTAATACGGAAGTCGACCGGAACCACCTCATCAGCAGTACAAGTGGCAAAT",
+        "seconds": 0.18187594413757324
+      }
+    ],
+    "violations": [],
+    "errors": []
+  },
+  "archive": [
+    {
+      "id": 0,
+      "gen": 0,
+      "parent": null,
+      "score": 0.45954930965850843,
+      "children": 3,
+      "origin": "seed"
+    },
+    {
+      "id": 1,
+      "gen": 2,
+      "parent": 0,
+      "score": 0.43533848142710324,
+      "children": 0,
+      "origin": "mutation"
+    },
+    {
+      "id": 5,
+      "gen": 8,
+      "parent": 0,
+      "score": 0.4435682029983936,
+      "children": 0,
+      "origin": "mutation"
+    },
+    {
+      "id": 6,
+      "gen": 10,
+      "parent": 0,
+      "score": 0.5954749242086227,
+      "children": 0,
+      "origin": "mutation"
+    }
+  ]
+}
+[done] noval seed=1 in 194s rc=0
+[run ] noval seed=2
+[01] 0 0.460 -> 0.457   (8s, loc 66->66)
+[02] 0 0.460 -> 0.444 + (7s, loc 66->64)
+[03] 0 0.460 -> 0.488 + (11s, loc 66->83)
+[04] error: Traceback (most recent call last):
+  File "D:\shawn\git\RSI\rsi-cre\rsicre\_child.py", line 143, in main
+    b
+[05] error: SyntaxError: unindent does not match any outer indentation level (<candidate>, line 51)
+[06] 3 0.488 -> 0.597 + (5s, loc 83->85)
+[07] error: Traceback (most recent call last):
+  File "D:\shawn\git\RSI\rsi-cre\rsicre\_child.py", line 143, in main
+    b
+[08] error: Traceback (most recent call last):
+  File "D:\shawn\git\RSI\rsi-cre\rsicre\_child.py", line 143, in main
+    b
+[09] 4 0.597 -> 0.607   (5s, loc 85->85)
+[10] 4 0.597 -> 0.549   (4s, loc 85->85)
+[11] 4 0.597 -> 0.606   (4s, loc 85->85)
+[12] 4 0.597 -> 0.607   (3s, loc 85->85)
+[13] 4 0.597 -> 0.549   (4s, loc 85->85)
+[14] error: Traceback (most recent call last):
+  File "D:\shawn\git\RSI\rsi-cre\rsicre\_child.py", line 143, in main
+    b
+[15] 4 0.597 -> 0.580   (4s, loc 85->85)
+{
+  "condition": "noval",
+  "generations": 15,
+  "seed_val": 0.45954930965850843,
+  "best_val": 0.5966601233189925,
+  "best_gen": 6,
+  "best_node": 4,
+  "test_best": 0.5894146749425967,
+  "test_seed": 0.43067416460525404,
+  "probe32_best": 0.21101932774861776,
+  "probe32_seed": 0.22400907308193452,
+  "n_accepted": 3,
+  "n_failed": 5,
+  "margin": 0.015,
+  "loc_best": 85,
+  "test_detail": {
+    "mean": 0.5894146749425967,
+    "success_rate": 1.0,
+    "target": 0.6579825754869099,
+    "offtarget": 0.119637282494669,
+    "penalty": 0.038038296052144635,
+    "n_eval": 125.0,
+    "seconds": 1.538165807723999,
+    "episodes": [
+      {
+        "env_id": 6,
+        "seed": 6000,
+        "fitness": 0.6303666065351181,
+        "target": 0.7740577671220116,
+        "offtarget": 0.2816718188501674,
+        "penalty": 0.05,
+        "n_eval": 126,
+        "ok": true,
+        "error": "",
+        "violations": [],
+        "best_seq": "TGTCTACGATTCAAAGATAAAGCGAGGTTAATAATTACAAAATGCTCGCCGGCGTACATTTATGTGGGCTTAGATGTAAAGTTCAGCTGCAGGTTAATAATTACGTGACGTCAATAGGCGGATCTCTCTCTCTGGGGATAGGTCAACGTTCTGTGTTCCAACCCCTCTCTCTCTGGTGCACATCGACTGCGTGGGTCAAC",
+        "seconds": 0.30721545219421387
+      },
+      {
+        "env_id": 7,
+        "seed": 7001,
+        "fitness": 0.636334470432687,
+        "target": 0.636334470432687,
+        "offtarget": 0.0,
+        "penalty": 0.0,
+        "n_eval": 126,
+        "ok": true,
+        "error": "",
+        "violations": [],
+        "best_seq": "TGGTTCCAACTGATACTAGGAAGTGTGACGTCCGCCTATCACGACAAGATTGTGTCGCTGTCGAATGTTCACATGCGCGTGACGCGCTAATGAAGCTGAACAAAGAGTAAAAGCAAAAGTAATGAACACGTGCCCTAGACTAGGGAGGGTATAGCAGATTAGGTCAGGCGAGGTCACAAAGTTTGTCGGGCACAAATCGT",
+        "seconds": 0.462160587310791
+      },
+      {
+        "env_id": 8,
+        "seed": 8002,
+        "fitness": 0.507594264298273,
+        "target": 0.5666674769426272,
+        "offtarget": 0.1968773111285086,
+        "penalty": 0.0,
+        "n_eval": 125,
+        "ok": true,
+        "error": "",
+        "violations": [],
+        "best_seq": "TAGATCTTTGTTCGGCACTATGAATGGGAGGGTGAGCCTGGCTTCGCACACCCGACCGGGATGGCTACTAATCAATATAAAGAATATTTCTTTCGTCGTTAATAATTACACTAAAGAGATAATCATACAAGGTGCGCTATAAAGGGTCATGAAACTCTCTCTCACGTGCTCTCTCTCGGCGCGGTCTGTACACCTGAAAC",
+        "seconds": 0.32958436012268066
+      },
+      {
+        "env_id": 9,
+        "seed": 9003,
+        "fitness": 0.5833633585043088,
+        "target": 0.6548705874503137,
+        "offtarget": 0.0,
+        "penalty": 0.10215318420857855,
+        "n_eval": 123,
+        "ok": true,
+        "error": "",
+        "violations": [],
+        "best_seq": "AGGGTGGGAGACAGCGAATGTAAGTTGCGCAACGTTAGGGGCGTCAGCTCGGGTTATCGAGGTAATTTCTCCTTACACTTAGGATCTACTATACGGGAGGGGAGCATTGACGTTACGGTAGGCCTTCACGTGTAGGGAAGTAAAGTATGTCCAATGTGGTAAATGACCTTCGTGTTTGCGCAAGGTTTCAAAACCATTAG",
+        "seconds": 0.4392054080963135
+      }
+    ],
+    "violations": [],
+    "errors": []
+  },
+  "probe_detail": {
+    "mean": 0.21101932774861776,
+    "success_rate": 1.0,
+    "target": 0.21829130592888266,
+    "offtarget": 0.04921932778212715,
+    "penalty": 0.0,
+    "n_eval": 30.25,
+    "seconds": 0.7807211875915527,
+    "episodes": [
+      {
+        "env_id": 6,
+        "seed": 6000,
+        "fitness": 0.16452145577085026,
+        "target": 0.16452145577085026,
+        "offtarget": 0.0,
+        "penalty": 0.0,
+        "n_eval": 32,
+        "ok": true,
+        "error": "",
+        "violations": [],
+        "best_seq": "GACGGCCAGCAGTGTTGGCGGGCGACCTCTCGCTTCTGTATTGTCAACTTTTTAGGCAAAATATACTAGAATGTAAAGCACAATGTTACGGAGATCATCTTTTCCCCTAGTGTTAATAATTACCGCGTCACATGCTTCTCACACACATGAGTAGACGTATGAAGCTATATTTTCGGTTGCTCATTCTTCCGAACTTATGA",
+        "seconds": 0.22278738021850586
+      },
+      {
+        "env_id": 7,
+        "seed": 7001,
+        "fitness": 0.2781603350664313,
+        "target": 0.2781603350664313,
+        "offtarget": 0.0,
+        "penalty": 0.0,
+        "n_eval": 31,
+        "ok": true,
+        "error": "",
+        "violations": [],
+        "best_seq": "CCCTTGTGTCGATGAACACGAGCTTCCTTATCAATAAGTTCGACCTTTGTTATAGGCGAGATGTTTGTGGCAGTATTAAGAAGCTGGTGCGTTATTTACAACATAGGGCTAAATGGAATATTTTATGACTCGGCACTTCACCAGTATATTGTCGCAAGACGATTGGGCACTACCCGACGAGGTTCTTCCTCGGGTTCCTC",
+        "seconds": 0.20083904266357422
+      },
+      {
+        "env_id": 8,
+        "seed": 8002,
+        "fitness": 0.24994167401237027,
+        "target": 0.2790295867334298,
+        "offtarget": 0.1968773111285086,
+        "penalty": 0.0,
+        "n_eval": 31,
+        "ok": true,
+        "error": "",
+        "violations": [],
+        "best_seq": "CACTACGGTCGGCTTTGGTCGGGGCACCTTGCAGTTCAATTCCATATCCTTCTCCTCTCTCTCTACTAAGACGTTAATTTAGCCGCTACCTGTAAAGCTCAATAAAATTTTATTGCGCAAGGATTCAAGCCCGCTACCCGTGAATCCATGGTAAGAAGAGCCTATCGTCCATGTGACATAGCTTTCGATGCCGCTGTGCG",
+        "seconds": 0.17778754234313965
+      },
+      {
+        "env_id": 9,
+        "seed": 9003,
+        "fitness": 0.15145384614481924,
+        "target": 0.15145384614481924,
+        "offtarget": 0.0,
+        "penalty": 0.0,
+        "n_eval": 27,
+        "ok": true,
+        "error": "",
+        "violations": [],
+        "best_seq": "CCCACGGTCAAGTGAATTTGCACAGTCCCTCCAAAGTCACGTTGGAGCTTATGTGGACCGGTTACACTGCTATTGATCAAAACGCCATTTGATTAGATAACCAAATTGGGCGATAAGATCAAGAATTAGAGACTAGGACTAACCCGCGCAAGAATTTACGTTACGAGGTGAGGATCGATAAGGAGGGTCCGGTGAAGTAC",
+        "seconds": 0.179307222366333
+      }
+    ],
+    "violations": [],
+    "errors": []
+  },
+  "archive": [
+    {
+      "id": 0,
+      "gen": 0,
+      "parent": null,
+      "score": 0.45954930965850843,
+      "children": 2,
+      "origin": "seed"
+    },
+    {
+      "id": 2,
+      "gen": 2,
+      "parent": 0,
+      "score": 0.4435682029983936,
+      "children": 0,
+      "origin": "mutation"
+    },
+    {
+      "id": 3,
+      "gen": 3,
+      "parent": 0,
+      "score": 0.4884861744217491,
+      "children": 1,
+      "origin": "mutation"
+    },
+    {
+      "id": 4,
+      "gen": 6,
+      "parent": 3,
+      "score": 0.5966601233189925,
+      "children": 0,
+      "origin": "mutation"
+    }
+  ]
+}
+[done] noval seed=2 in 199s rc=0
+[run ] seed seed=0
+{
+  "condition": "seed",
+  "seed_val": 0.45954930965850843,
+  "test_seed": 0.43067416460525404,
+  "test_best": 0.43067416460525404,
+  "probe32_seed": 0.22400907308193452,
+  "probe32_best": 0.22400907308193452,
+  "best_val": 0.45954930965850843,
+  "best_gen": 0,
+  "n_accepted": 0,
+  "n_failed": 0,
+  "loc_best": 66
+}
+[done] seed seed=0 in 3s rc=0
+all done

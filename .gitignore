@@ -1,0 +1,4 @@
+__pycache__/
+*.pyc
+.venv/
+runs/**/_run_all.err

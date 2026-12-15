@@ -1,0 +1,188 @@
+{
+  "condition": "numeric",
+  "generations": 15,
+  "seed_val": 0.45954930965850843,
+  "best_val": 0.5794693619643521,
+  "best_gen": 12,
+  "best_node": 12,
+  "test_best": 0.543685859106376,
+  "test_seed": 0.43067416460525404,
+  "probe32_best": 0.2609748760629862,
+  "probe32_seed": 0.22400907308193452,
+  "n_accepted": 3,
+  "n_failed": 0,
+  "margin": 0.015,
+  "loc_best": 66,
+  "test_detail": {
+    "mean": 0.543685859106376,
+    "success_rate": 1.0,
+    "target": 0.5887273485718056,
+    "offtarget": 0.1574048420752975,
+    "penalty": 0.0,
+    "n_eval": 128.0,
+    "seconds": 1.625826358795166,
+    "episodes": [
+      {
+        "env_id": 6,
+        "seed": 6000,
+        "fitness": 0.48425231515486217,
+        "target": 0.5428010090180617,
+        "offtarget": 0.21637102858634072,
+        "penalty": 0.0,
+        "n_eval": 128,
+        "ok": true,
+        "error": "",
+        "violations": [],
+        "best_seq": "AACGACCAGCAGGGCTGGCAGCTGTAATAAAGCTTACATGACGTCAACTTTTTAGTTAATAATTACTAGCATGTAAAGAACAATGTTACGGAGATCATCTTTGCCCCTAGGCACCTTGTATATCGCGTCACACGCTTCTCTTGGACATGGTTAGACGTATGAAGCTGTAACGCTCTCTCCCTATCCTTCTACACTTATGG",
+        "seconds": 0.4896683692932129
+      },
+      {
+        "env_id": 7,
+        "seed": 7001,
+        "fitness": 0.7118009208589954,
+        "target": 0.7118009208589954,
+        "offtarget": 0.0,
+        "penalty": 0.0,
+        "n_eval": 128,
+        "ok": true,
+        "error": "",
+        "violations": [],
+        "best_seq": "CCCTTGCATATACATAAAGATATATTTTGGCAGCTGTACAGCCGCGCTATAATTAAGTAGGAAGTTCTCTATGACAAAGATGAGCAGCTGCTCATCGTCCGTCTTGTGGCTCACGTGTTATCGTCACTCTAAGCCGTTGGCACCTCAGAAGTGCACGTTCTAAATCTATAAAAAGGGATTATGCAACCCGACAATTCTAA",
+        "seconds": 0.5086638927459717
+      },
+      {
+        "env_id": 8,
+        "seed": 8002,
+        "fitness": 0.5091461452827871,
+        "target": 0.5683999639777704,
+        "offtarget": 0.1968773111285086,
+        "penalty": 0.0,
+        "n_eval": 128,
+        "ok": true,
+        "error": "",
+        "violations": [],
+        "best_seq": "GCGTCCTAGCGGAAAACTCAGGCAGTCGTTAAAACCGAGCTAGATACTTTAAAAAATTTGGGTTCACTCTCTCTGTAGATTTTATATAAAGCCACAGTGGGGAGGGCCAGAATGGTCGGTGACTTCCCATGATAGAAATGATTTGCGCCCTCGCACGTGCCCTATATAGTTGGCCGTCCCTCGAGAACCACGTGACTAGT",
+        "seconds": 0.36008167266845703
+      },
+      {
+        "env_id": 9,
+        "seed": 9003,
+        "fitness": 0.4695440551288594,
+        "target": 0.5319075004323952,
+        "offtarget": 0.21637102858634072,
+        "penalty": 0.0,
+        "n_eval": 128,
+        "ok": true,
+        "error": "",
+        "violations": [],
+        "best_seq": "GGTTGCGCAACTATGATAATTAACAAGGGAGGGACAGCTGGCATTCTAAGTTGTAAGGGAATTGATAGATAAACGCGCCGCCTCGCGATATAAGCAACCGTTGTCTTAACACATTCAGAGTATCAAATTTTCTGACAGGTGAGTACTTTGTAATACGAACCCTGACCGAACCTCCCTCATCAGCACTTCAAGACGCAAAT",
+        "seconds": 0.2674124240875244
+      }
+    ],
+    "violations": [],
+    "errors": []
+  },
+  "probe_detail": {
+    "mean": 0.2609748760629862,
+    "success_rate": 1.0,
+    "target": 0.29249956096431956,
+    "offtarget": 0.18664541826204567,
+    "penalty": 0.0,
+    "n_eval": 32.0,
+    "seconds": 0.6144061088562012,
+    "episodes": [
+      {
+        "env_id": 6,
+        "seed": 6000,
+        "fitness": 0.16452145577085026,
+        "target": 0.16452145577085026,
+        "offtarget": 0.0,
+        "penalty": 0.0,
+        "n_eval": 32,
+        "ok": true,
+        "error": "",
+        "violations": [],
+        "best_seq": "TGTTCAGATGTTCTCCGACGTGCAGAAACGTTAATAATTACCAATAAATATAGGACCAAGGTGTCTGACTGGTATTTTAACCAATGTCCTCAGATGCGATCGAATGTCAGAAAGACACGGAGAAATATAAAACTCTCTCCCGACAATATCGTCCGGGTCGGGAAAACTCGTTTTAGTGCGCTCTCCCGAGCACTGGAATA",
+        "seconds": 0.1894056797027588
+      },
+      {
+        "env_id": 7,
+        "seed": 7001,
+        "fitness": 0.30241886289384706,
+        "target": 0.3543977116526,
+        "offtarget": 0.3333333333333333,
+        "penalty": 0.0,
+        "n_eval": 32,
+        "ok": true,
+        "error": "",
+        "violations": [],
+        "best_seq": "CCCAATTGGGAACCTATAACTCTCTCTGTACTACGCAATTCTATAGCCGTGCAAAAGACGGAGTGCCCAAGCGAATACGTACGAAAGAAAGCATTTACGTTTTCCTCATTCAGGTGGACACTCTAGATTTATAACGCTTAGCCTGATCTATATAAAGCTCCCAGCAAGTCATAAATGGCTCTTTAGTAAGGCGCGAGTAC",
+        "seconds": 0.14460039138793945
+      },
+      {
+        "env_id": 8,
+        "seed": 8002,
+        "fitness": 0.15269974905177974,
+        "target": 0.17047076299132002,
+        "offtarget": 0.1968773111285086,
+        "penalty": 0.0,
+        "n_eval": 32,
+        "ok": true,
+        "error": "",
+        "violations": [],
+        "best_seq": "ACTACGATCGGCTATGGTCAGGGCACCTTGCAGTTTAATTCCATACACGTGTCCTTCTCTCTCTCTAAGACGTTTATTTAGCCGCTACCTGTAAAGCTCAATAAAATTTTAAAATATCCGGATTCAGACCCGCTACCCGTGAATTCATGGTAAGAAGAGCCTCTCGTCCATCTGACATCATTTTCGATGCCGCTGTGCGT",
+        "seconds": 0.13939857482910156
+      },
+      {
+        "env_id": 9,
+        "seed": 9003,
+        "fitness": 0.4242594365354678,
+        "target": 0.48060831344250793,
+        "offtarget": 0.21637102858634072,
+        "penalty": 0.0,
+        "n_eval": 32,
+        "ok": true,
+        "error": "",
+        "violations": [],
+        "best_seq": "GGACGCTTATCTATGATAATTAACAAGGGAGGGATAGCACGCATTCAAACTTGTAAGGAAATTGCTTTAAGGACGCGCCGCCTATTGCGCAAAGCAACCGTTGTATTAACACATTCACGGTAACAAATTCACTGACAGGTGAGTATTTTGTAATACGAACCGTGACCGAAACTACCACATCAGCAATACAGGTGGCAAAT",
+        "seconds": 0.14100146293640137
+      }
+    ],
+    "violations": [],
+    "errors": []
+  },
+  "archive": [
+    {
+      "id": 0,
+      "gen": 0,
+      "parent": null,
+      "score": 0.45954930965850843,
+      "children": 1,
+      "origin": "seed"
+    },
+    {
+      "id": 1,
+      "gen": 1,
+      "parent": 0,
+      "score": 0.5091626263674079,
+      "children": 1,
+      "origin": "mutation"
+    },
+    {
+      "id": 3,
+      "gen": 3,
+      "parent": 1,
+      "score": 0.5351180372509651,
+      "children": 1,
+      "origin": "mutation"
+    },
+    {
+      "id": 12,
+      "gen": 12,
+      "parent": 3,
+      "score": 0.5794693619643521,
+      "children": 0,
+      "origin": "mutation"
+    }
+  ]
+}
