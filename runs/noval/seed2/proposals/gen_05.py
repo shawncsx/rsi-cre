@@ -28,27 +28,19 @@ def solve(ctx):
                 best_fit, best_seq = rec["fitness"], s
         return [(s, rec) for s, rec in zip(fresh, out)]
 
-    # phase 1: broad random sampling with varied GC and best motif placement
+    # phase 1: probe each motif individually to assess its impact
     init = []
-    n_init = min(8, max(4, ctx.budget // 12))
-    for i in range(n_init):
-        gc = 0.40 + 0.10 * rng.random()
-        s = dna.random_seq(n, rng, gc=gc)
-        best_s = s
-        best_fit = -1.0
-        seen_local = {}
-        # Try all motifs and find the best placement for each sequence
-        best_pos = 0
-        best_cand = s
-        m = ctx.motifs[list(ctx.motifs.keys())[0]]
-    for pos in range(n - m["length"] + 1):
-            cand = dna.insert_motif(s, m["consensus"], pos)
-            if dna.gc_content(cand) < 0.45:
-                continue
-            # Greedy search: insert at first valid position to avoid over-penalized sequences
-            best_pos = pos
-            break
-        init.append(dna.insert_motif(s, m["consensus"], best_pos))
+    baseline_seq = dna.random_seq(n, rng, gc=0.45)
+    init.append(baseline_seq)
+    
+    # Create a sequence with each motif inserted and evaluate
+    for name, m in ctx.motifs.items():
+        s = dna.random_seq(n, rng, gc=0.45)
+        pos = n // 2
+        if n > m["length"]:
+            s = dna.insert_motif(s, m["consensus"], pos)
+        init.append(s)
+    
     scored = consider(init)
 
     # phase 2: local search around the current elites

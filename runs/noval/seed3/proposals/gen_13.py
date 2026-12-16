@@ -28,26 +28,51 @@ def solve(ctx):
                 best_fit, best_seq = rec["fitness"], s
         return [(s, rec) for s, rec in zip(fresh, out)]
 
-    # phase 1: probe single motifs to identify which ones the assay rewards
+    # Phase 0: probe each motif individually to rank them by score
+    motif_names = sorted(ctx.motifs)
+    if ctx.remaining >= len(motif_names):
+        probe_seqs = []
+        for name in motif_names:
+            m = ctx.motifs[name]
+            base = dna.random_seq(n, rng, gc=0.45)
+            pos = n // 2 - m["length"] // 2
+            probe_seq = dna.insert_motif(base, m["consensus"], pos)
+            probe_seqs.append(probe_seq)
+        probe_results = consider(probe_seqs)
+        # Rank motifs by average fitness of their probes
+        motif_scores = {name: 0.0 for name in motif_names}
+        motif_counts = {name: 0 for name in motif_names}
+        for s, rec in probe_results:
+            for name in motif_names:
+                # A simple heuristic: if the probe seq contains this motif, attribute its score
+                # In practice, we just take the mean score of probes where we inserted this specific motif
+                if ctx.motifs[name]["consensus"] in s:
+                    motif_scores[name] += rec["fitness"]
+                    motif_counts[name] += 1
+        for name in motif_names:
+            if motif_counts[name] > 0:
+                motif_scores[name] /= motif_counts[name]
+        
+        # Keep the top 3 motifs for preferential use, fall back to all if fewer
+        top_motifs = sorted(motif_names, key=lambda x: motif_scores[x], reverse=True)[:3]
+    else:
+        top_motifs = motif_names
+
+    # phase 1: broad random sampling with varied GC and preferential top motifs
     init = []
-    n_probe = min(8, max(4, ctx.budget // 16))
-    for i in range(n_probe):
+    n_init = min(32, max(8, ctx.budget // 4))
+    for i in range(n_init):
         gc = 0.40 + 0.10 * rng.random()
         s = dna.random_seq(n, rng, gc=gc)
-        name = rng.choice(sorted(ctx.motifs))
-        m = ctx.motifs[name]
-        pos = rng.randrange(0, n - m["length"])
-        s = dna.insert_motif(s, m["consensus"], pos)
-        init.append(s)
-    scored = consider(init)
-
-    # phase 1b: refine by keeping the best motif and its position
-    if scored:
-        best_s, best_rec = max(scored, key=lambda x: x[1]["fitness"])
-        name = rng.choice(sorted(ctx.motifs))
-        m = ctx.motifs[name]
-        pos = rng.randrange(0, n - m["length"])
-        s = dna.insert_motif(best_s, m["consensus"], pos)
+        for _ in range(rng.randrange(1, 3)):
+            # Use top motifs with higher probability
+            if rng.random() < 0.7 and top_motifs:
+                name = rng.choice(top_motifs)
+            else:
+                name = rng.choice(motif_names)
+            m = ctx.motifs[name]
+            pos = rng.randrange(0, n - m["length"])
+            s = dna.insert_motif(s, m["consensus"], pos)
         init.append(s)
     scored = consider(init)
 
@@ -61,12 +86,13 @@ def solve(ctx):
         for _ in range(width):
             parent = pool[rng.randrange(len(pool))][0]
             child = dna.mutate(parent, rng, n_subs=rng.choice([1, 2, 3]))
-            if rng.random() < 0.25:
-                name = rng.choice(sorted(ctx.motifs))
+            if rng.random() < 0.5 and top_motifs:
+                name = rng.choice(top_motifs)
                 m = ctx.motifs[name]
-                pos = rng.randrange(0, n - m["length"])
+                pos = max(0, min(n - m["length"], n // 4 + rng.randrange(-10, 10)))
                 child = dna.insert_motif(child, m["consensus"], pos)
-            child = dna.repair_gc(child, 0.45, rng, tolerance=0.03)
+            if ctx.remaining > 4:
+                child = dna.repair_gc(child, 0.45, rng, tolerance=0.02)
             batch.append(child)
         if not consider(batch):
             break

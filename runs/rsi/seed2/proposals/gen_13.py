@@ -28,26 +28,67 @@ def solve(ctx):
                 best_fit, best_seq = rec["fitness"], s
         return [(s, rec) for s, rec in zip(fresh, out)]
 
-    # phase 1: focused sampling with varied GC and single motif insertion
+    # Phase 1: probe motifs individually to infer assay signal
+    # Create a base sequence and test each motif insertion
+    base_seq = dna.random_seq(n, ctx.rng, gc=0.45)
+    base_rec = ctx.evaluate([base_seq])
+    seen[base_seq] = base_rec[0]["fitness"]
+    base_fit = base_rec[0]["fitness"]
+    
+    motif_metrics = {}
+    for name, m in ctx.motifs.items():
+        probe_pos = n // 4
+        probe_seq = dna.insert_motif(base_seq, m["consensus"], probe_pos)
+        if probe_seq not in seen:
+            probe_recs = ctx.evaluate([probe_seq])
+            seen[probe_seq] = probe_recs[0]["fitness"]
+            # Store both fitness gain and off-target signal
+            motif_metrics[name] = (probe_recs[0]["fitness"] - base_fit, probe_recs[0]["offtarget"])
+    
+    # Filter motifs: keep those with positive fitness gain AND low off-target
+    # Off-target threshold: keep motifs where offtarget < 0.5 * base offtarget
+    base_offtarget = base_rec[0].get("offtarget", 0.0)
+    threshold = max(0.01, 0.5 * base_offtarget) if base_offtarget > 0 else 0.1
+    
+    # Rank by fitness gain, but exclude motifs with high off-target
+    valid_motifs = [(name, val[0]) for name, val in motif_metrics.items() 
+                    if val[1] < threshold]
+    
+    if valid_motifs:
+        ranked_motifs = sorted(valid_motifs, key=lambda x: -x[1])
+    else:
+        # Fallback to all motifs if filtering removed everything
+        ranked_motifs = sorted([(name, val[0]) for name, val in motif_metrics.items()], key=lambda x: -x[1])
+    
+    preferred_motifs = [name for name, score in ranked_motifs if score > -5.0][:4]
+    if not preferred_motifs:
+        preferred_motifs = [name for name, _ in ranked_motifs[:2]]
+    
+    # Generate initial candidates with ordered motif insertion based on ranked motifs
     init = []
-    n_init = min(8, max(4, ctx.budget // 12))
+    n_init = min(32, max(16, ctx.budget // 4))
     for i in range(n_init):
         gc = 0.40 + 0.10 * rng.random()
         s = dna.random_seq(n, rng, gc=gc)
-        name = rng.choice(sorted(ctx.motifs))
-        m = ctx.motifs[name]
-        pos = rng.randrange(0, n - m["length"])
-        s = dna.insert_motif(s, m["consensus"], pos)
+        # Insert top 1-2 motifs in ranked order with spacing
+        k = min(2, len(preferred_motifs))
+        insert_positions = sorted([rng.randrange(0, n - ctx.motifs[name]["length"]) for name in preferred_motifs[:k]])
+        for name in preferred_motifs[:k]:
+            m = ctx.motifs[name]
+            pos = insert_positions[preferred_motifs.index(name)]
+            s = dna.insert_motif(s, m["consensus"], pos)
         init.append(s)
     scored = consider(init)
 
     # phase 2: local search around the current elites
-    while ctx.remaining > 0:
+    while ctx.remaining >= 8:
         pool = sorted(seen.items(), key=lambda kv: -kv[1])[:8]
         if not pool:
             break
         batch = []
-        width = min(ctx.remaining, 16)
+        width = min(4, ctx.remaining // 8)
+        if width <= 0:
+            break
         for _ in range(width):
             parent = pool[rng.randrange(len(pool))][0]
             child = dna.mutate(parent, rng, n_subs=rng.choice([1, 2, 3]))

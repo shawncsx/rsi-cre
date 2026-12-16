@@ -28,20 +28,29 @@ def solve(ctx):
                 best_fit, best_seq = rec["fitness"], s
         return [(s, rec) for s, rec in zip(fresh, out)]
 
-    # phase 1: probe single motifs to find which ones are rewarded
-    init = []
-    n_init = min(2, max(2, ctx.budget // 6))
-    for _ in rng.randrange(4):
-        name = rng.choice(sorted(ctx.motifs))
-        m = ctx.motifs[name]
-        s = dna.random_seq(n, rng)
-        pos = rng.randrange(0, n - m["length"])
+    # phase 1: probe each motif individually to rank them
+    ranked_motifs = []
+    probe_budget = min(len(ctx.motifs) + 4, ctx.budget // 4)
+    for name, m in sorted(ctx.motifs.items()):
+        if ctx.remaining < probe_budget: break
+        s = dna.random_seq(n, rng, gc=0.45)
+        pos = n // 2
         s = dna.insert_motif(s, m["consensus"], pos)
-        init.append(s)
+        rec = ctx.evaluate([s])[0]
+        ranked_motifs.append((name, rec["fitness"]))
+    ranked_motifs.sort(key=lambda x: -x[1])
+    top_motifs = [name for name, _ in ranked_motifs[:3]]
+    
+    init = []
+    n_init = min(32, max(8, ctx.budget // 4))
+    for i in range(n_init):
         gc = 0.40 + 0.10 * rng.random()
         s = dna.random_seq(n, rng, gc=gc)
         for _ in range(rng.randrange(0, 3)):
-            name = rng.choice(sorted(ctx.motifs))
+            if top_motifs:
+                name = rng.choice(top_motifs)
+            else:
+                name = rng.choice(sorted(ctx.motifs))
             m = ctx.motifs[name]
             pos = rng.randrange(0, n - m["length"])
             s = dna.insert_motif(s, m["consensus"], pos)

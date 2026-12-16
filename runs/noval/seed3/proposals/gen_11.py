@@ -28,15 +28,51 @@ def solve(ctx):
                 best_fit, best_seq = rec["fitness"], s
         return [(s, rec) for s, rec in zip(fresh, out)]
 
-    # phase 1: probe single motifs to identify rewarded ones before mixing them
+    # Phase 0: probe each motif individually to rank them by score
+    motif_names = sorted(ctx.motifs)
+    if ctx.remaining >= len(motif_names):
+        probe_seqs = []
+        for name in motif_names:
+            m = ctx.motifs[name]
+            base = dna.random_seq(n, rng, gc=0.45)
+            pos = n // 2 - m["length"] // 2
+            probe_seq = dna.insert_motif(base, m["consensus"], pos)
+            probe_seqs.append(probe_seq)
+        probe_results = consider(probe_seqs)
+        # Rank motifs by average fitness of their probes
+        motif_scores = {name: 0.0 for name in motif_names}
+        motif_counts = {name: 0 for name in motif_names}
+        for s, rec in probe_results:
+            for name in motif_names:
+                # A simple heuristic: if the probe seq contains this motif, attribute its score
+                # In practice, we just take the mean score of probes where we inserted this specific motif
+                if ctx.motifs[name]["consensus"] in s:
+                    motif_scores[name] += rec["fitness"]
+                    motif_counts[name] += 1
+        for name in motif_names:
+            if motif_counts[name] > 0:
+                motif_scores[name] /= motif_counts[name]
+        
+        # Keep the top 3 motifs for preferential use, fall back to all if fewer
+        top_motifs = sorted(motif_names, key=lambda x: motif_scores[x], reverse=True)[:3]
+    else:
+        top_motifs = motif_names
+
+    # phase 1: broad random sampling with varied GC and preferential top motifs
     init = []
-    n_init = min(4, max(2, ctx.budget // 8))
-    for name in sorted(ctx.motifs):
-        m = ctx.motifs[name]
+    n_init = min(32, max(8, ctx.budget // 4))
+    for i in range(n_init):
         gc = 0.40 + 0.10 * rng.random()
         s = dna.random_seq(n, rng, gc=gc)
-        pos = rng.randrange(0, n - m["length"])
-        s = dna.insert_motif(s, m["consensus"], pos)
+        for _ in range(rng.randrange(1, 3)):
+            # Use top motifs with higher probability
+            if rng.random() < 0.7 and top_motifs:
+                name = rng.choice(top_motifs)
+            else:
+                name = rng.choice(motif_names)
+            m = ctx.motifs[name]
+            pos = rng.randrange(0, n - m["length"])
+            s = dna.insert_motif(s, m["consensus"], pos)
         init.append(s)
     scored = consider(init)
 

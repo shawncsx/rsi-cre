@@ -28,19 +28,46 @@ def solve(ctx):
                 best_fit, best_seq = rec["fitness"], s
         return [(s, rec) for s, rec in zip(fresh, out)]
 
-    # phase 1: focused random sampling to find promising elites quickly
+    # phase 1: probe individual motifs to identify target vs off-target
     init = []
-    n_init = min(16, max(8, ctx.budget // 6))
+    n_probe = min(len(ctx.motifs), 12)
+    probe_names = rng.sample(sorted(ctx.motifs), min(n_probe, len(ctx.motifs)))
+    for i in range(n_probe):
+        gc = 0.40 + 0.10 * rng.random()
+        s = dna.random_seq(n, rng, gc=gc)
+        name = probe_names[i % len(probe_names)]
+        m = ctx.motifs[name]
+        pos = rng.randrange(0, n - m["length"])
+        s = dna.insert_motif(s, m["consensus"], pos)
+        init.append(s)
+    scored = consider(init)
+    
+    # Identify motifs with low target or high off-target penalty
+    off_target_motifs = set()
+    target_motifs = set()
+    for s, rec in scored:
+        for name, m in ctx.motifs.items():
+            sites = dna.find_sites(s, m["pwm"], 0.8)
+            if sites:
+                if rec.get("offtarget", 0) > 0.2:
+                    off_target_motifs.add(name)
+                if rec.get("target", 0) > 0.5:
+                    target_motifs.add(name)
+    
+    # Phase 2: focused sampling with good motifs, avoiding bad ones
+    n_init = min(32, max(8, ctx.budget // 4))
     for i in range(n_init):
         gc = 0.40 + 0.10 * rng.random()
         s = dna.random_seq(n, rng, gc=gc)
-        for _ in range(rng.randrange(0, 3)):
-            name = rng.choice(sorted(ctx.motifs))
-            m = ctx.motifs[name]
-            pos = rng.randrange(0, n - m["length"])
-            s = dna.insert_motif(s, m["consensus"], pos)
+        good_motifs = [n for n in ctx.motifs if n not in off_target_motifs]
+        if good_motifs:
+            for _ in range(rng.randrange(0, 3)):
+                name = rng.choice(good_motifs)
+                m = ctx.motifs[name]
+                pos = rng.randrange(0, n - m["length"])
+                s = dna.insert_motif(s, m["consensus"], pos)
         init.append(s)
-    scored = consider(init)
+    consider(init)
 
     # phase 2: local search around the current elites
     while ctx.remaining > 0:

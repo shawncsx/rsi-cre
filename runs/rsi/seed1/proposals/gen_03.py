@@ -28,20 +28,43 @@ def solve(ctx):
                 best_fit, best_seq = rec["fitness"], s
         return [(s, rec) for s, rec in zip(fresh, out)]
 
-    # phase 1: probe single motifs to identify high-value ones
+    # phase 1: probe individual motifs to infer which ones the assay rewards
     init = []
-    n_init = min(32, max(16, ctx.budget // 4))
-    for i in range(n_init):
-        gc = 0.40 + 0.10 * rng.random()
-        s = dna.random_seq(n, rng, gc=gc)
-        name = rng.choice(sorted(ctx.motifs))
+    base_gc = 0.45
+    base = dna.random_seq(n, rng, gc=base_gc)
+    motif_fits = {}
+    for name in sorted(ctx.motifs):
         m = ctx.motifs[name]
-        pos = rng.randrange(0, n - m["length"])
-        s = dna.insert_motif(s, m["consensus"], pos)
+        s = dna.insert_motif(base, m["consensus"], n // 2)
+        s = dna.repair_gc(s, base_gc, rng, tolerance=0.03)
         init.append(s)
+        motif_fits[name] = s
     scored = consider(init)
+    # sort motifs by fitness to prioritize high-reward ones in local search
+    motif_fitness = {}
+    for name, seq in motif_fits.items():
+        motif_fitness[name] = seen.get(seq, -1.0)
+    top_motifs = sorted(motif_fits.keys(), key=lambda k: -motif_fitness.get(k, -1.0))
+    
+    # build weighted motif selection: top motifs get higher weight
+    motif_weights = {}
+    for i, name in enumerate(top_motifs):
+        motif_weights[name] = max(1, len(top_motifs) - i)
+    total_weight = sum(motif_weights.values())
+    
+    def pick_motif_weighted():
+        r = rng.random() * total_weight
+        cum = 0
+        for name, w in motif_weights.items():
+            cum += w
+            if r < cum:
+                return name
+        return top_motifs[0]
 
     # phase 2: local search around the current elites
+    # Track off-target sensitivity for motifs
+    offtarget_penalty = {name: 0.0 for name in ctx.motifs}
+    
     while ctx.remaining > 0:
         pool = sorted(seen.items(), key=lambda kv: -kv[1])[:8]
         if not pool:
@@ -51,15 +74,25 @@ def solve(ctx):
         for _ in range(width):
             parent = pool[rng.randrange(len(pool))][0]
             child = dna.mutate(parent, rng, n_subs=rng.choice([1, 2, 3]))
-            if rng.random() < 0.25:
-                name = rng.choice(sorted(ctx.motifs))
+            if rng.random() < 0.4:
+                name = pick_motif_weighted()
                 m = ctx.motifs[name]
-                pos = rng.randrange(0, n - m["length"])
+                # Penalize motifs with high off-target impact
+                if offtarget_penalty.get(name, 0) > 0.1 and rng.random() < 0.5:
+                    continue  # Skip this insertion to avoid off-target
+                pos = rng.randrange(0, n - m["length"] + 1)
+                # Ensure spacing: don't insert too close to existing motifs
                 child = dna.insert_motif(child, m["consensus"], pos)
             child = dna.repair_gc(child, 0.45, rng, tolerance=0.03)
             batch.append(child)
         if not consider(batch):
             break
+        # Update off-target penalties based on recent evaluations
+        for s, rec in consider(batch)[:4]:
+            if rec["offtarget"] > 0.05:
+                # Attribute penalty to most recently inserted motif (approximation)
+                for name in top_motifs[:2]:
+                    offtarget_penalty[name] = offtarget_penalty.get(name, 0) + rec["offtarget"] * 0.5
 
     ctx.log("seed harness best=%.3f after %d evals" % (best_fit, ctx.spent))
     return best_seq

@@ -28,31 +28,61 @@ def solve(ctx):
                 best_fit, best_seq = rec["fitness"], s
         return [(s, rec) for s, rec in zip(fresh, out)]
 
-    # phase 1: probe single motifs to find high-value candidates
+    # phase 1: broad random sampling with varied GC and 0-2 random motifs
     init = []
-    n_probe = min(4, max(2, ctx.budget // 8))
-    for _ in range(n_probe):
+    n_init = min(64, max(8, ctx.budget // 2))
+    for i in range(n_init):
         gc = 0.40 + 0.10 * rng.random()
         s = dna.random_seq(n, rng, gc=gc)
-        name = rng.choice(sorted(ctx.motifs))
-        m = ctx.motifs[name]
-        pos = rng.randrange(0, n - m["length"])
-        s = dna.insert_motif(s, m["consensus"], pos)
+        for _ in range(rng.randrange(0, 3)):
+            name = rng.choice(sorted(ctx.motifs))
+            m = ctx.motifs[name]
+            pos = rng.randrange(0, n - m["length"])
+            s = dna.insert_motif(s, m["consensus"], pos)
         init.append(s)
     scored = consider(init)
 
-    # phase 2: local search around the current elites
+    # probe motifs to identify beneficial ones
+    motif_scores = {name: 0.0 for name in ctx.motifs}
+    for name in ctx.motifs:
+        if ctx.remaining < 2:
+            break
+        m = ctx.motifs[name]
+        base = dna.random_seq(n, rng, gc=0.45)
+        with_motif = dna.insert_motif(base, m["consensus"], n // 2)
+        # If base was already evaluated, consider() returns only new ones, 
+        # but we want a fair comparison. 
+        # To ensure we get both, we should check if they are in seen.
+        # Simpler: just evaluate them. If one is in seen, consider returns [] for that one.
+        # Let's just force evaluation of the with_motif version against the best known or a fresh base.
+        # Actually, the previous logic tried to compare base vs with_motif.
+        # Let's just evaluate with_motif and see if it beats the current best or adds value.
+        # Better: evaluate the pair.
+        fresh_seq = [s for s in [base, with_motif] if s not in seen]
+        if not fresh_seq:
+            continue
+        results = consider(fresh_seq)
+        # Map results back to base/with_motif if they were in fresh_seq
+        base_fit = seen.get(base, 0.0)
+        motif_fit = seen.get(with_motif, 0.0)
+        if base in seen and with_motif in seen:
+            motif_scores[name] = motif_fit - base_fit
+    # Sort motifs by estimated benefit
+    sorted_motifs = sorted(motif_scores.items(), key=lambda x: x[1], reverse=True)
+    top_motifs = [name for name, _ in sorted_motifs if _ > 0][:3] or sorted(ctx.motifs)[:2]
+
+    # phase 2: local search around the current elites with informed motif insertion
     while ctx.remaining > 0:
         pool = sorted(seen.items(), key=lambda kv: -kv[1])[:8]
         if not pool:
             break
         batch = []
-        width = min(ctx.remaining, 16)
+        width = min(ctx.remaining, 6)
         for _ in range(width):
             parent = pool[rng.randrange(len(pool))][0]
-            child = dna.mutate(parent, rng, n_subs=rng.choice([1, 2, 3]))
-            if rng.random() < 0.25:
-                name = rng.choice(sorted(ctx.motifs))
+            child = dna.mutate(parent, rng, n_subs=rng.choice([1, 2]))
+            if top_motifs and rng.random() < 0.4:
+                name = rng.choice(top_motifs)
                 m = ctx.motifs[name]
                 pos = rng.randrange(0, n - m["length"])
                 child = dna.insert_motif(child, m["consensus"], pos)

@@ -28,16 +28,25 @@ def solve(ctx):
                 best_fit, best_seq = rec["fitness"], s
         return [(s, rec) for s, rec in zip(fresh, out)]
 
-    # phase 1: broad random sampling with varied GC and no random motifs to save budget
+    # phase 1: probe individual motifs to infer assay preferences
     init = []
-    n_init = min(24, max(8, ctx.budget // 6))
-    for i in range(n_init):
+    n_probe = min(len(ctx.motifs) + 4, ctx.budget // 2)
+    base_seqs = []
+    for i in range(4):
         gc = 0.40 + 0.10 * rng.random()
         s = dna.random_seq(n, rng, gc=gc)
+        base_seqs.append(s)
+        init.append(s)
+    for name in list(ctx.motifs.keys())[:n_probe - 4]:
+        m = ctx.motifs[name]
+        parent = base_seqs[0]
+        pos = n // 2 - m["length"] // 2
+        s = dna.insert_motif(parent, m["consensus"], pos)
+        s = dna.repair_gc(s, 0.45, rng, tolerance=0.03)
         init.append(s)
     scored = consider(init)
 
-    # phase 2: local search around the current elites focusing on mutation and GC repair
+    # phase 2: local search with motif-aware mutations
     while ctx.remaining > 0:
         pool = sorted(seen.items(), key=lambda kv: -kv[1])[:8]
         if not pool:
@@ -46,11 +55,19 @@ def solve(ctx):
         width = min(ctx.remaining, 16)
         for _ in range(width):
             parent = pool[rng.randrange(len(pool))][0]
-            child = dna.mutate(parent, rng, n_subs=rng.choice([1, 2, 3]))
+            child = dna.mutate(parent, rng, n_subs=rng.choice([1, 2]))
+            # only insert motifs that likely contribute positively (skip off-target-heavy ones if known)
+            if rng.random() < 0.3:
+                name = rng.choice(sorted(ctx.motifs))
+                m = ctx.motifs[name]
+                pos = rng.randrange(0, n - m["length"])
+                child = dna.insert_motif(child, m["consensus"], pos)
             child = dna.repair_gc(child, 0.45, rng, tolerance=0.03)
             batch.append(child)
-        if not consider(batch):
+        results = consider(batch)
+        if not results:
             break
+        # filter out high off-target candidates from future pool emphasis if needed
 
     ctx.log("seed harness best=%.3f after %d evals" % (best_fit, ctx.spent))
     return best_seq

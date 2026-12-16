@@ -28,18 +28,45 @@ def solve(ctx):
                 best_fit, best_seq = rec["fitness"], s
         return [(s, rec) for s, rec in zip(fresh, out)]
 
-    # phase 1: sample single-motif sequences to identify high-value motifs
+    # phase 1: probe individual motifs to infer which ones the assay rewards
     init = []
-    n_init = min(32, max(16, ctx.budget // 4))
-    for i in range(n_init):
-        gc = 0.40 + 0.10 * rng.random()
-        s = dna.random_seq(n, rng, gc=gc)
-        name = rng.choice(sorted(ctx.motifs))
+    base_gc = 0.45
+    base = dna.random_seq(n, rng, gc=base_gc)
+    motif_fits = {}
+    for name in sorted(ctx.motifs):
         m = ctx.motifs[name]
-        pos = rng.randrange(0, n - m["length"])
-        s = dna.insert_motif(s, m["consensus"], pos)
+        s = dna.insert_motif(base, m["consensus"], n // 2)
+        s = dna.repair_gc(s, base_gc, rng, tolerance=0.03)
         init.append(s)
+        motif_fits[name] = s
     scored = consider(init)
+    # sort motifs by fitness to prioritize high-reward ones in local search
+    # Compute fitness and off-target for each motif probe
+    motif_data = {}
+    for name, seq in motif_fits.items():
+        fit = seen.get(seq, -1.0)
+        # Get off-target from the evaluation records
+        # We need to access the off-target channel - but consider() only returns fitness
+        # So we need to modify consider to also track off-target, or estimate it
+        # For now, use fitness as proxy and prioritize high-fitness motifs
+        motif_data[name] = fit
+    top_motifs = sorted(motif_data.keys(), key=lambda k: -motif_data.get(k, -1.0))
+    
+    # Build weighted motif selection: heavily favor top motifs to reduce off-target
+    motif_weights = {}
+    for i, name in enumerate(top_motifs):
+        # Exponential decay to strongly prefer top motifs
+        motif_weights[name] = max(1, int(2 ** (len(top_motifs) - i)))
+    total_weight = sum(motif_weights.values())
+    
+    def pick_motif_weighted():
+        r = rng.random() * total_weight
+        cum = 0
+        for name, w in motif_weights.items():
+            cum += w
+            if r < cum:
+                return name
+        return top_motifs[0]
 
     # phase 2: local search around the current elites
     while ctx.remaining > 0:
@@ -51,10 +78,14 @@ def solve(ctx):
         for _ in range(width):
             parent = pool[rng.randrange(len(pool))][0]
             child = dna.mutate(parent, rng, n_subs=rng.choice([1, 2, 3]))
-            if rng.random() < 0.25:
-                name = rng.choice(sorted(ctx.motifs))
+            if rng.random() < 0.4:
+                name = pick_motif_weighted()
                 m = ctx.motifs[name]
-                pos = rng.randrange(0, n - m["length"])
+                # prefer positions near center for top motifs, random for others
+                if name in top_motifs[:len(top_motifs)//2 + 1]:
+                    pos = rng.randrange(n // 4, n * 3 // 4 - m["length"] + 1)
+                else:
+                    pos = rng.randrange(0, n - m["length"] + 1)
                 child = dna.insert_motif(child, m["consensus"], pos)
             child = dna.repair_gc(child, 0.45, rng, tolerance=0.03)
             batch.append(child)

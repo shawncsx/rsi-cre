@@ -28,9 +28,9 @@ def solve(ctx):
                 best_fit, best_seq = rec["fitness"], s
         return [(s, rec) for s, rec in zip(fresh, out)]
 
-    # phase 1: reduced random sampling to free budget for local search and off-target probing
+    # phase 1: broad random sampling with varied GC and 0-2 random motifs
     init = []
-    n_init = min(2, max(2, ctx.budget // 16))
+    n_init = min(24, max(8, ctx.budget // 6))
     for i in range(n_init):
         gc = 0.40 + 0.10 * rng.random()
         s = dna.random_seq(n, rng, gc=gc)
@@ -48,11 +48,14 @@ def solve(ctx):
         if not pool:
             break
         batch = []
-        width = min(ctx.remaining, 16)
+        width = min(ctx.remaining, 4)
+        # Use the current global best as the parent for a focused local search
+        if not seen:
+            break
+        parent = max(seen, key=seen.get)
         for _ in range(width):
-            parent = pool[rng.randrange(len(pool))][0]
-            child = dna.mutate(parent, rng, n_subs=rng.choice([1, 2, 3]))
-            if rng.random() < 0.25:
+            child = dna.mutate(parent, rng, n_subs=rng.choice([1, 2]))
+            if rng.random() < 0.40:
                 name = rng.choice(sorted(ctx.motifs))
                 m = ctx.motifs[name]
                 pos = rng.randrange(0, n - m["length"])

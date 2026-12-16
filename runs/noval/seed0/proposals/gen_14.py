@@ -28,18 +28,35 @@ def solve(ctx):
                 best_fit, best_seq = rec["fitness"], s
         return [(s, rec) for s, rec in zip(fresh, out)]
 
-    # phase 1: reduced random sampling to save budget for controlled motif ordering
+    # phase 1: probe each motif individually to rank them
+    ranked_motifs = []
+    probe_budget = min(len(ctx.motifs) + 4, ctx.budget // 4)
+    for name, m in sorted(ctx.motifs.items()):
+        if ctx.remaining < probe_budget: break
+        s = dna.random_seq(n, rng, gc=0.45)
+        pos = n // 2
+        s = dna.insert_motif(s, m["consensus"], pos)
+        rec = ctx.evaluate([s])[0]
+        # Penalize fitness by off-target to rank motifs by net benefit
+        net_score = rec["fitness"] - 0.5 * rec["offtarget"]
+        ranked_motifs.append((name, net_score))
+    ranked_motifs.sort(key=lambda x: -x[1])
+    top_motifs = [name for name, _ in ranked_motifs[:3]]
+    
     init = []
-    n_init = min(4, max(2, ctx.budget // 6))
+    n_init = min(32, max(8, ctx.budget // 4))
     for i in range(n_init):
         gc = 0.40 + 0.10 * rng.random()
         s = dna.random_seq(n, rng, gc=gc)
-        # Concatenate all motifs in a fixed order to satisfy hidden grammar constraints
-        sorted_motifs = sorted(ctx.motifs.keys())
-        for name in sorted_motifs:
-            m = ctx.motifs[name]
-            pos = rng.randrange(0, n - sum(m["length"] for _ in range(len(sorted_motifs))))
-            s = dna.insert_motif(s, m["consensus"], pos)
+        # Only insert motifs that have positive net score
+        positive_motifs = [name for name, score in ranked_motifs if name in top_motifs and score >= 0]
+        if len(positive_motifs) >= 2:
+            pos1 = n // 4
+            s = dna.insert_motif(s, ctx.motifs[positive_motifs[0]]["consensus"], pos1)
+            pos2 = n // 2 + rng.randrange(-10, 10)
+            s = dna.insert_motif(s, ctx.motifs[positive_motifs[1]]["consensus"], pos2)
+        elif len(positive_motifs) == 1:
+            s = dna.insert_motif(s, ctx.motifs[positive_motifs[0]]["consensus"], n // 3)
         init.append(s)
     scored = consider(init)
 
@@ -53,11 +70,13 @@ def solve(ctx):
         for _ in range(width):
             parent = pool[rng.randrange(len(pool))][0]
             child = dna.mutate(parent, rng, n_subs=rng.choice([1, 2, 3]))
-            if rng.random() < 0.25:
-                name = rng.choice(sorted(ctx.motifs))
-                m = ctx.motifs[name]
-                pos = rng.randrange(0, n - m["length"])
-                child = dna.insert_motif(child, m["consensus"], pos)
+            if rng.random() < 0.15:
+                # Only insert if we have positive motifs
+                if top_motifs:
+                    name = rng.choice(top_motifs)
+                    m = ctx.motifs[name]
+                    pos = rng.randrange(0, n - m["length"])
+                    child = dna.insert_motif(child, m["consensus"], pos)
             child = dna.repair_gc(child, 0.45, rng, tolerance=0.03)
             batch.append(child)
         if not consider(batch):

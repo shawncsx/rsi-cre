@@ -28,14 +28,17 @@ def solve(ctx):
                 best_fit, best_seq = rec["fitness"], s
         return [(s, rec) for s, rec in zip(fresh, out)]
 
-    # phase 1: probe single motifs to identify which ones the assay rewards
+    # phase 1: broad random sampling with varied GC and 0-2 random motifs
     init = []
-    for name in sorted(ctx.motifs):
-        m = ctx.motifs[name]
+    n_init = ctx.budget
+    for i in range(n_init):
         gc = 0.40 + 0.10 * rng.random()
         s = dna.random_seq(n, rng, gc=gc)
-        pos = rng.randrange(0, n - m["length"])
-        s = dna.insert_motif(s, m["consensus"], pos)
+        for _ in range(rng.randrange(0, 3)):
+            name = rng.choice(sorted(ctx.motifs))
+            m = ctx.motifs[name]
+            pos = rng.randrange(0, n - m["length"])
+            s = dna.insert_motif(s, m["consensus"], pos)
         init.append(s)
     scored = consider(init)
 

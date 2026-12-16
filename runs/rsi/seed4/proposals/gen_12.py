@@ -28,35 +28,45 @@ def solve(ctx):
                 best_fit, best_seq = rec["fitness"], s
         return [(s, rec) for s, rec in zip(fresh, out)]
 
-    # phase 1: probe single motifs to identify high-value candidates
-    init = []
-    n_init = min(8, max(4, ctx.budget // 12))
-    for i in range(n_init):
-        gc = 0.40 + 0.10 * rng.random()
-        s = dna.random_seq(n, rng, gc=gc)
-        name = rng.choice(sorted(ctx.motifs))
+    # phase 1: probe each motif in isolation to rank them by target fitness
+    probe_results = []
+    top_motifs = []
+    probe_budget = ctx.budget // 3
+    
+    # Create a clean base sequence for consistent motif testing
+    base_probe = dna.random_seq(n, rng, gc=0.5)
+    base_probe = dna.repair_gc(base_probe, 0.45, rng, tolerance=0.03)
+    consider([base_probe])
+    
+    # Test each motif individually
+    for name in ctx.motifs:
+        if ctx.remaining < probe_budget // 2:
+            break
         m = ctx.motifs[name]
-        pos = rng.randrange(0, n - m["length"])
-        s = dna.insert_motif(s, m["consensus"], pos)
-        init.append(s)
-    scored = consider(init)
-
-    # phase 1b: evaluate single motifs to find the best performing type
-    if ctx.remaining > 0:
-        motif_scores = {}
-        for name in sorted(ctx.motifs):
+        pos = n // 2 - m["length"] // 2
+        probe_seq = dna.insert_motif(base_probe, m["consensus"], pos)
+        probe_seq = dna.repair_gc(probe_seq, 0.45, rng, tolerance=0.03)
+        res = consider([probe_seq])
+        if res:
+            probe_results.append((name, res[0][1]["fitness"], res[0][1]["target"]))
+    
+    # Select top 3 motifs by target fitness
+    probe_results.sort(key=lambda x: -x[1])
+    top_motifs = [name for name, _, _ in probe_results[:3]]
+    
+    # Phase 1.5: Build a structured initial candidate using top motifs in probe order
+    structured_seq = dna.random_seq(n, rng, gc=0.45)
+    structured_seq = dna.repair_gc(structured_seq, 0.45, rng, tolerance=0.03)
+    positions = [n // 4, n // 2, 3 * n // 4]
+    for i, name in enumerate(top_motifs):
+        if i < len(positions):
             m = ctx.motifs[name]
-            s = dna.random_seq(n, rng, gc=0.45)
-            pos = rng.randrange(0, n - m["length"])
-            candidate = dna.insert_motif(s, m["consensus"], pos)
-            res = ctx.evaluate([candidate])
-            fit = res[0]["fitness"]
-            motif_scores[name] = fit
-        best_name = max(motif_scores, key=motif_scores.get)
-    else:
-        best_name = rng.choice(sorted(ctx.motifs))
+            pos = max(0, positions[i] - m["length"] // 2)
+            structured_seq = dna.insert_motif(structured_seq, m["consensus"], pos)
+    structured_seq = dna.repair_gc(structured_seq, 0.45, rng, tolerance=0.03)
+    consider([structured_seq])
 
-    # phase 2: local search using the best motif type identified
+    # phase 2: local search with motif-aware mutations
     while ctx.remaining > 0:
         pool = sorted(seen.items(), key=lambda kv: -kv[1])[:8]
         if not pool:
@@ -66,13 +76,27 @@ def solve(ctx):
         for _ in range(width):
             parent = pool[rng.randrange(len(pool))][0]
             child = dna.mutate(parent, rng, n_subs=rng.choice([1, 2, 3]))
-            m = ctx.motifs[best_name]
-            pos = rng.randrange(0, n - m["length"])
-            child = dna.insert_motif(child, m["consensus"], pos)
-            child = dna.repair_gc(child, 0.45, rng, tolerance=0.03)
+            if rng.random() < 0.3 and top_motifs:
+                name = rng.choice(top_motifs)
+                m = ctx.motifs[name]
+                # Find low off-target sites for this motif to prefer
+                sites = dna.find_sites(child, m["pwm"], 0.7)
+                if sites:
+                    # Pick a site with lower surrounding off-target density
+                    pos = sites[rng.randrange(len(sites))][0]
+                else:
+                    pos = rng.randrange(0, n - m["length"])
+                child = dna.insert_motif(child, m["consensus"], pos)
+            child = dna.repair_gc(child, 0.45, rng, tolerance=0.02)
             batch.append(child)
-        if not consider(batch):
+        results = consider(batch)
+        # Filter pool to keep only low off-target candidates for next iteration
+        if results:
+            pool = [(s, f) for s, f in seen.items() if f > 0.3][:8]
+            pool = sorted(pool, key=lambda kv: -kv[1])
+        if not results:
             break
+        # filter out high off-target candidates from future pool emphasis if needed
 
     ctx.log("seed harness best=%.3f after %d evals" % (best_fit, ctx.spent))
     return best_seq

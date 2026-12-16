@@ -163,7 +163,7 @@ def fig_bars(rows):
         ax.set_title(title, fontsize=9)
         ax.grid(axis="y", alpha=0.25, lw=0.5)
         for i, m in enumerate(means):
-            ax.text(i, m + max(errs) * 0.15 + 0.01, f"{m:.2f}", ha="center", va="bottom", fontsize=7)
+            ax.text(i, m + errs[i] + 0.012, f"{m:.2f}", ha="center", va="bottom", fontsize=7)
 
     # (c) 选择增益 vs 测试增益：对角线以上为"验证集高估"
     ax = axes[2]
@@ -171,11 +171,13 @@ def fig_bars(rows):
         dx = [r["best_val"] - r["seed_val"] for r in rows if r["condition"] == c]
         dy = [r["test_best"] - r["test_seed"] for r in rows if r["condition"] == c]
         ax.scatter(dx, dy, s=16, color=COND_STYLE[c][0], label=c, marker=COND_STYLE[c][1])
-    lim = [-0.05, 0.2]
-    ax.plot(lim, lim, ls="--", lw=0.8, color="#888888")
+    lim_x = [-0.05, 0.30]
+    lim_y = [-0.09, 0.22]
+    ax.plot(lim_x, lim_x, ls="--", lw=0.8, color="#888888")
     ax.axhline(0, lw=0.6, color="#bbbbbb")
-    ax.set_xlim(lim)
-    ax.set_ylim(-0.06, 0.16)
+    ax.axvline(0, lw=0.6, color="#bbbbbb")
+    ax.set_xlim(lim_x)
+    ax.set_ylim(lim_y)
     ax.set_xlabel("Δ validation", fontsize=8)
     ax.set_ylabel("Δ test", fontsize=8)
     ax.set_title("(c) Selection gain vs test gain", fontsize=9)
@@ -190,11 +192,11 @@ def fig_bars(rows):
 
 # 编辑类型：用 IDEA 行与补丁文本做关键词归类
 RULES = [
-    ("order_spacing", r"order|spacing|gap|relative|顺序|间距|相对"),
-    ("motif_insert", r"insert|motif|consensus|插入|motif"),
-    ("probe_measure", r"probe|measure|scan|identify|infer which|探测|识别"),
-    ("search_tuning", r"batch|local search|mutat|temperature|elite|probab|迭代|突变|局部"),
-    ("budget_efficiency", r"budget|remaining|reuse|cache|成本|预算"),
+    ("probe_measure", r"\bprobe|measure|identif|infer|rank\b|ranking|探测|识别|推断"),
+    ("order_spacing", r"spacing|relative order|ordered|order of|\bgap\b|顺序|间距"),
+    ("motif_insert", r"insert|motif|consensus|插入"),
+    ("search_tuning", r"batch|local search|mutat|temperature|elite|probab|sample|population|width|局部|采样|批次"),
+    ("budget_efficiency", r"budget|remaining|reuse|cache|conserv|成本|预算"),
 ]
 
 

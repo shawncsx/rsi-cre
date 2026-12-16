@@ -28,14 +28,30 @@ def solve(ctx):
                 best_fit, best_seq = rec["fitness"], s
         return [(s, rec) for s, rec in zip(fresh, out)]
 
-    # phase 1: broad random sampling with varied GC and no random motifs
+    # phase 1: probe individual motifs to identify high-reward ones
     init = []
-    n_init = min(16, max(8, ctx.budget // 6))
+    n_init = min(24, max(6, ctx.budget // 5))
+    motif_list = sorted(ctx.motifs.keys())
     for i in range(n_init):
-        gc = 0.40 + 0.10 * rng.random()
+        gc = 0.40 + 0.05 * rng.random()
         s = dna.random_seq(n, rng, gc=gc)
+        # Probe only one motif at a time for cleaner signal
+        if i < len(motif_list):
+            name = motif_list[i % len(motif_list)]
+            m = ctx.motifs[name]
+            pos = rng.randrange(0, n - m["length"])
+            s = dna.insert_motif(s, m["consensus"], pos)
         init.append(s)
     scored = consider(init)
+    
+    # Identify top 2 motifs by average fitness
+    motif_scores = {}
+    for s, rec in scored:
+        for name in ctx.motifs:
+            if ctx.motifs[name]["consensus"] in s:
+                motif_scores.setdefault(name, []).append(rec["fitness"])
+    top_motifs = sorted(motif_scores.items(), key=lambda x: -sum(x[1])/len(x[1]))[:2]
+    preferred_names = [name for name, _ in top_motifs] if top_motifs else motif_list
 
     # phase 2: local search around the current elites
     while ctx.remaining > 0:
@@ -47,8 +63,8 @@ def solve(ctx):
         for _ in range(width):
             parent = pool[rng.randrange(len(pool))][0]
             child = dna.mutate(parent, rng, n_subs=rng.choice([1, 2, 3]))
-            if rng.random() < 0.25:
-                name = rng.choice(sorted(ctx.motifs))
+            if rng.random() < 0.40:
+                name = rng.choice(preferred_names)
                 m = ctx.motifs[name]
                 pos = rng.randrange(0, n - m["length"])
                 child = dna.insert_motif(child, m["consensus"], pos)

@@ -28,48 +28,71 @@ def solve(ctx):
                 best_fit, best_seq = rec["fitness"], s
         return [(s, rec) for s, rec in zip(fresh, out)]
 
-    # phase 1: probe motifs greedily to infer which ones are rewarded
+    # phase 1: probe individual motifs to infer which ones the assay rewards
     init = []
-    for _ in range(2):
-        gc = 0.40 + 0.10 * rng.random()
-        s = dna.random_seq(n, rng, gc=gc)
-        best_motif_idx, best_pos, best_gain = -1, 0, -float('inf')
-        for idx, name in enumerate(sorted(ctx.motifs)):
-            m = ctx.motifs[name]
-            best_local_gain = -float('inf')
-            best_local_pos = 0
-            for pos in range(0, n - m["length"] + 1):
-                temp_s = dna.insert_motif(s, m["consensus"], pos)
-                # Evaluate only the modified sequence to find local optimum
-                temp_out = ctx.evaluate([temp_s])
-                if temp_out[0]["fitness"] > best_local_gain:
-                    best_local_gain = temp_out[0]["fitness"]
-            if best_local_gain > best_gain:
-                best_gain = best_local_gain
-                best_motif_idx = idx
-                best_pos = best_local_pos
-        
-        # Insert the best motif found for this base sequence
-        m = ctx.motifs[sorted(ctx.motifs)[best_motif_idx]]
-        s = dna.insert_motif(s, m["consensus"], best_pos)
+    base_gc = 0.45
+    base = dna.random_seq(n, rng, gc=base_gc)
+    motif_fits = {}
+    for name in sorted(ctx.motifs):
+        m = ctx.motifs[name]
+        s = dna.insert_motif(base, m["consensus"], n // 2)
+        s = dna.repair_gc(s, base_gc, rng, tolerance=0.03)
         init.append(s)
+        motif_fits[name] = s
     scored = consider(init)
+    # sort motifs by fitness to prioritize high-reward ones in local search
+    motif_fitness = {}
+    for name, seq in motif_fits.items():
+        motif_fitness[name] = seen.get(seq, -1.0)
+    top_motifs = sorted(motif_fits.keys(), key=lambda k: -motif_fitness.get(k, -1.0))
+    
+    # build weighted motif selection: top motifs get higher weight
+    motif_weights = {}
+    for i, name in enumerate(top_motifs):
+        motif_weights[name] = max(1, len(top_motifs) - i)
+    total_weight = sum(motif_weights.values())
+    
+    def pick_motif_weighted():
+        r = rng.random() * total_weight
+        cum = 0
+        for name, w in motif_weights.items():
+            cum += w
+            if r < cum:
+                return name
+        return top_motifs[0]
 
-    # phase 2: local search around the current elites
+    # Phase 1.5: Build ordered multi-motif seeds to explore positional constraints
+    if ctx.remaining > 0:
+        best_name = top_motifs[0]
+        best_m = ctx.motifs[best_name]
+        seeds = []
+        for _ in range(4):
+            s = dna.random_seq(n, rng, gc=0.45)
+            # Insert best motif in two ordered regions (start and end halves)
+            pos1 = rng.randrange(0, n // 4)
+            pos2 = rng.randrange(n // 2 + best_m["length"], n - best_m["length"])
+            s = dna.insert_motif(s, best_m["consensus"], pos1)
+            s = dna.insert_motif(s, best_m["consensus"], pos2)
+            s = dna.repair_gc(s, 0.45, rng, tolerance=0.03)
+            seeds.append(s)
+        consider(seeds)
+
+    # Phase 2: local search around the current elites
     while ctx.remaining > 0:
-        pool = sorted(seen.items(), key=lambda kv: -kv[1])[:8]
+        pool = sorted(seen.items(), key=lambda kv: -kv[1])[:16]
         if not pool:
             break
         batch = []
         width = min(ctx.remaining, 16)
         for _ in range(width):
             parent = pool[rng.randrange(len(pool))][0]
-            child = dna.mutate(parent, rng, n_subs=rng.choice([1, 2, 3]))
-            if rng.random() < 0.25:
-                name = rng.choice(sorted(ctx.motifs))
-                m = ctx.motifs[name]
-                pos = rng.randrange(0, n - m["length"])
-                child = dna.insert_motif(child, m["consensus"], pos)
+            child = dna.mutate(parent, rng, n_subs=rng.choice([1, 2]))
+            # Occasionally swap out the second motif to explore the order
+            if rng.random() < 0.2:
+                name2 = top_motifs[1] if len(top_motifs) > 1 else top_motifs[0]
+                m2 = ctx.motifs[name2]
+                pos = rng.randrange(n // 2 + m2["length"], n - m2["length"])
+                child = dna.insert_motif(child, m2["consensus"], pos)
             child = dna.repair_gc(child, 0.45, rng, tolerance=0.03)
             batch.append(child)
         if not consider(batch):

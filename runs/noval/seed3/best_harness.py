@@ -28,9 +28,9 @@ def solve(ctx):
                 best_fit, best_seq = rec["fitness"], s
         return [(s, rec) for s, rec in zip(fresh, out)]
 
-    # phase 1: focused random sampling to find promising candidates quickly
+    # phase 1: broad random sampling with varied GC and 0-2 random motifs
     init = []
-    n_init = min(16, max(8, ctx.budget // 6))
+    n_init = min(24, max(8, ctx.budget // 6))
     for i in range(n_init):
         gc = 0.40 + 0.10 * rng.random()
         s = dna.random_seq(n, rng, gc=gc)

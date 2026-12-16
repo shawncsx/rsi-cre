@@ -21,63 +21,64 @@ def solve(ctx):
         fresh = [s for s in seqs if s not in seen]
         if not fresh:
             return []
-        out = ctx.evaluate(fresh)
+        cap = min(len(fresh), ctx.remaining)
+        out = ctx.evaluate(fresh[:cap])
+        fresh = fresh[:cap]
         for s, rec in zip(fresh, out):
-            seen[s] = rec["fitness"]
-            if rec["fitness"] > best_fit:
-                best_fit, best_seq = rec["fitness"], s
+            adjusted_fit = rec["fitness"] - (rec.get("offtarget", 0.0) * 0.5 + rec.get("penalty", 0.0) * 0.5)
+            seen[s] = adjusted_fit
+            if adjusted_fit > best_fit:
+                best_fit, best_seq = adjusted_fit, s
         return [(s, rec) for s, rec in zip(fresh, out)]
 
-    # phase 1: broad random sampling with varied GC and best motif placement
+    # phase 1: broad random sampling with varied GC and 0-2 random motifs
     init = []
-    n_init = min(8, max(4, ctx.budget // 10))
+    n_init = min(32, max(8, ctx.budget // 4))
     for i in range(n_init):
         gc = 0.40 + 0.10 * rng.random()
         s = dna.random_seq(n, rng, gc=gc)
-        best_s = s
-        best_fit = -1.0
-        seen_local = {}
-        # Try all motifs and find the best placement for each sequence
-        for name in sorted(ctx.motifs):
+        for _ in range(rng.randrange(0, 3)):
+            name = rng.choice(sorted(ctx.motifs))
             m = ctx.motifs[name]
-            for pos in range(n - m["length"] + 1):
-                cand = dna.insert_motif(s, m["consensus"], pos)
-                if cand not in seen_local:
-                    # Evaluate just this candidate to find the best one
-                    # We do a mini-evaluation here to pick the best motif/pos combo
-                    # Since we can't call ctx.evaluate directly on single items efficiently without overhead,
-                    # we rely on the fact that random insertion is costly.
-                    # Instead, let's just insert one random motif but ensure it's the best possible one for this seed.
-                    # Actually, to save evaluations, we'll just pick the first motif and scan positions?
-                    # No, scanning all positions for all motifs is too expensive per sequence.
-                    # Let's stick to 1 random motif but ensure we don't waste on bad placements.
-                    # Actually, the prompt says "probe single motifs first".
-                    # Let's try a different approach: pick one motif and scan positions?
-                    # That's still expensive.
-                    # Let's just insert one random motif, but reduce the count significantly to save budget for local search.
-                    break 
+            pos = rng.randrange(0, n - m["length"])
+            s = dna.insert_motif(s, m["consensus"], pos)
         init.append(s)
     scored = consider(init)
 
-    # phase 2: local search around the current elites
+    # phase 2: targeted motif insertion and local search
+    # Identify top 3 motifs from initial probe by fitness
+    motif_scores = {}
+    for name, m in ctx.motifs.items():
+        seq = dna.random_seq(n, rng, gc=0.45)
+        pos = rng.randrange(0, n - m["length"])
+        seq = dna.insert_motif(seq, m["consensus"], pos)
+        res = ctx.evaluate([seq])[0]
+        motif_scores[name] = res["fitness"] - res.get("offtarget", 0) * 0.5
+    top_motifs = sorted(motif_scores, key=lambda k: -motif_scores[k])[:3]
+    
     while ctx.remaining > 0:
-        pool = sorted(seen.items(), key=lambda kv: -kv[1])[:8]
+        pool = sorted(seen.items(), key=lambda kv: -kv[1])[:4]
         if not pool:
             break
         batch = []
-        width = min(ctx.remaining, 16)
+        width = min(ctx.remaining, 8)
         for _ in range(width):
             parent = pool[rng.randrange(len(pool))][0]
-            child = dna.repair_gc(parent, 0.45, rng, tolerance=0.03)
-            if rng.random() < 0.5:
-                child = dna.repair_gc(child, 0.45, rng, tolerance=0.03)
-            if rng.random() < 0.25:
-                name = rng.choice(sorted(ctx.motifs))
-                m = ctx.motifs[name]
-                pos = rng.randrange(0, n - m["length"])
-                child = dna.insert_motif(child, m["consensus"], pos)
-            child = dna.repair_gc(child, 0.45, rng, tolerance=0.03)
-            batch.append(child)
+            child = dna.mutate(parent, rng, n_subs=rng.choice([1, 2]))
+            # Targeted multi-motif insertion to satisfy hidden grammar ordering
+            if top_motifs:
+                # Insert 2 of the top motifs at distinct, spaced positions
+                selected = rng.sample(top_motifs, min(2, len(top_motifs)))
+                positions = sorted(rng.sample(range(n), len(selected)))
+                for name, pos in zip(selected, positions):
+                    m = ctx.motifs[name]
+                    pos = min(pos, n - m["length"])
+                    child = dna.insert_motif(child, m["consensus"], pos)
+            child = dna.repair_gc(child, 0.45, rng, tolerance=0.02)
+            # Use offtarget channel as hard filter: only keep child if offtarget low
+            probe = ctx.evaluate([child])
+            if probe[0].get("offtarget", 0.0) < 0.1:
+                batch.append(child)
         if not consider(batch):
             break
 

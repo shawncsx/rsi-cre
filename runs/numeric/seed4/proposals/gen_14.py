@@ -30,7 +30,7 @@ def solve(ctx):
 
     # phase 1: broad random sampling with varied GC and 0-2 random motifs
     init = []
-    n_init = min(4, max(2, ctx.budget // 10))
+    n_init = min(32, max(16, ctx.budget // 4))
     for i in range(n_init):
         gc = 0.40 + 0.10 * rng.random()
         s = dna.random_seq(n, rng, gc=gc)
@@ -44,7 +44,7 @@ def solve(ctx):
 
     # phase 2: local search around the current elites
     while ctx.remaining > 0:
-        pool = sorted(seen.items(), key=lambda kv: -kv[1])[:4]
+        pool = sorted(seen.items(), key=lambda kv: -kv[1])[:8]
         if not pool:
             break
         batch = []
@@ -52,7 +52,7 @@ def solve(ctx):
         for _ in range(width):
             parent = pool[rng.randrange(len(pool))][0]
             child = dna.mutate(parent, rng, n_subs=rng.choice([1, 2, 3]))
-            if rng.random() < 0.5:
+            if rng.random() < 0.25:
                 name = rng.choice(sorted(ctx.motifs))
                 m = ctx.motifs[name]
                 pos = rng.randrange(0, n - m["length"])

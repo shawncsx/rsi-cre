@@ -28,30 +28,39 @@ def solve(ctx):
                 best_fit, best_seq = rec["fitness"], s
         return [(s, rec) for s, rec in zip(fresh, out)]
 
-    # phase 1: probe single motifs to find high-reward ones before combining
-    best_single_motif = None
-    best_single_score = -float('inf')
-    
-    # Evaluate each motif alone on a clean background to rank them
-    for name in sorted(ctx.motifs):
-        m = ctx.motifs[name]
+    # phase 1: probe each motif individually to rank them
+    ranked_motifs = []
+    probe_budget = min(len(ctx.motifs) + 4, ctx.budget // 4)
+    for name, m in sorted(ctx.motifs.items()):
+        if ctx.remaining < probe_budget: break
         s = dna.random_seq(n, rng, gc=0.45)
-        pos = rng.randrange(0, n - m["length"])
-        candidate = dna.insert_motif(s, m["consensus"], pos)
-        score = candidate[0]["fitness"] if candidate else 0.0
-        if score > best_single_score:
-            best_single_score = score
-            best_single_motif = name
+        pos = n // 2
+        s = dna.insert_motif(s, m["consensus"], pos)
+        rec = ctx.evaluate([s])[0]
+        ranked_motifs.append((name, rec["fitness"]))
+    ranked_motifs.sort(key=lambda x: -x[1])
+    top_motifs = [name for name, _ in ranked_motifs[:3]]
+    high_off_target = set()
+    for name, m in sorted(ctx.motifs.items()):
+        if ctx.remaining < 1: break
+        s = dna.random_seq(n, rng, gc=0.45)
+        rec = ctx.evaluate([s])[0]
+        if rec["offtarget"] > 0.2 or rec["penalty"] > 0.1:
+            high_off_target.add(name)
     
     init = []
-    n_init = min(1, max(1, ctx.budget // 12))
+    n_init = min(32, max(8, ctx.budget // 4))
     for i in range(n_init):
         gc = 0.40 + 0.10 * rng.random()
         s = dna.random_seq(n, rng, gc=gc)
-        if best_single_motif:
-            m = ctx.motifs[best_single_motif]
-            pos = rng.randrange(0, n - m["length"])
-            s = dna.insert_motif(s, m["consensus"], pos)
+        if len(top_motifs) >= 2:
+            # Insert top 2 motifs in sequential order with random but constrained spacing
+            pos1 = n // 4
+            s = dna.insert_motif(s, ctx.motifs[top_motifs[0]]["consensus"], pos1)
+            pos2 = n // 2 + rng.randrange(-10, 10)
+            s = dna.insert_motif(s, ctx.motifs[top_motifs[1]]["consensus"], pos2)
+        elif len(top_motifs) == 1:
+            s = dna.insert_motif(s, ctx.motifs[top_motifs[0]]["consensus"], n // 3)
         init.append(s)
     scored = consider(init)
 
@@ -66,10 +75,12 @@ def solve(ctx):
             parent = pool[rng.randrange(len(pool))][0]
             child = dna.mutate(parent, rng, n_subs=rng.choice([1, 2, 3]))
             if rng.random() < 0.25:
-                name = rng.choice(sorted(ctx.motifs))
-                m = ctx.motifs[name]
-                pos = rng.randrange(0, n - m["length"])
-                child = dna.insert_motif(child, m["consensus"], pos)
+                candidates = [name for name in sorted(ctx.motifs) if name not in high_off_target]
+                if candidates:
+                    name = rng.choice(candidates)
+                    m = ctx.motifs[name]
+                    pos = rng.randrange(0, n - m["length"])
+                    child = dna.insert_motif(child, m["consensus"], pos)
             child = dna.repair_gc(child, 0.45, rng, tolerance=0.03)
             batch.append(child)
         if not consider(batch):

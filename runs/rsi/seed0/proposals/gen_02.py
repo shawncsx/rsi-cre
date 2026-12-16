@@ -28,25 +28,17 @@ def solve(ctx):
                 best_fit, best_seq = rec["fitness"], s
         return [(s, rec) for s, rec in zip(fresh, out)]
 
-    # phase 1: probe single motifs to find the best rewarded one
-    best_m_name, best_m_fit = "", -float('inf')
-    n_init = min(8, max(4, ctx.budget // 8))
-    for name in sorted(ctx.motifs):
-        m = ctx.motifs[name]
-        gc = 0.42 + 0.06 * rng.random()
-        s = dna.random_seq(n, rng, gc=gc)
-        pos = rng.randrange(0, n - m["length"])
-        s = dna.insert_motif(s, m["consensus"], pos)
-        fit = ctx.evaluate([s])[0]["fitness"]
-        if fit > best_m_fit:
-            best_m_fit, best_m_name = fit, name
-    # build initial population with the best single motif
+    # phase 1: broad random sampling with varied GC and 0-2 random motifs
     init = []
-    for _ in range(min(16, max(8, ctx.budget // 4))):
-        gc = 0.42 + 0.06 * rng.random()
+    n_init = min(24, max(8, ctx.budget // 6))
+    for i in range(n_init):
+        gc = 0.40 + 0.10 * rng.random()
         s = dna.random_seq(n, rng, gc=gc)
-        pos = rng.randrange(0, n - ctx.motifs[best_m_name]["length"])
-        s = dna.insert_motif(s, ctx.motifs[best_m_name]["consensus"], pos)
+        for _ in range(rng.randrange(0, 3)):
+            name = rng.choice(sorted(ctx.motifs))
+            m = ctx.motifs[name]
+            pos = rng.randrange(0, n - m["length"])
+            s = dna.insert_motif(s, m["consensus"], pos)
         init.append(s)
     scored = consider(init)
 

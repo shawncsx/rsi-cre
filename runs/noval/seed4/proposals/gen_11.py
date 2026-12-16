@@ -28,30 +28,60 @@ def solve(ctx):
                 best_fit, best_seq = rec["fitness"], s
         return [(s, rec) for s, rec in zip(fresh, out)]
 
-    # phase 1: broad random sampling with varied GC and no random motifs
+    # phase 1: probe single motifs to infer which are rewarded
+    probe_budget = min(16, ctx.budget // 4)
+    motif_effects = {}
+    probe_seqs = []
+    for name in sorted(ctx.motifs):
+        m = ctx.motifs[name]
+        base = dna.random_seq(n, rng, gc=0.45)
+        probe = dna.insert_motif(base, m["consensus"], n // 2)
+        probe_seqs.append(probe)
+        motif_effects[name] = 0.0
+    if probe_seqs:
+        results = consider(probe_seqs)
+        # Estimate effect as difference from baseline random sequence
+        baseline = dna.random_seq(n, rng, gc=0.45)
+        if baseline not in seen:
+            consider([baseline])
+        base_fit = seen.get(baseline, 0.0)
+        for name, seq in zip(sorted(ctx.motifs), probe_seqs):
+            if seq in seen:
+                motif_effects[name] = seen[seq] - base_fit
+    # Rank motifs by estimated positive effect
+    ranked_motifs = sorted(motif_effects.items(), key=lambda x: -x[1])
+    top_motifs = [m[0] for m in ranked_motifs if m[1] > 0][:4]
+    # Build initial sequences with learned motif order and spacing
     init = []
-    n_init = min(16, max(8, ctx.budget // 6))
+    remaining_budget = ctx.budget - len(probe_seqs) - (1 if probe_seqs else 0)
+    n_init = min(16, max(4, remaining_budget // 6))
     for i in range(n_init):
-        gc = 0.40 + 0.10 * rng.random()
+        gc = 0.45
         s = dna.random_seq(n, rng, gc=gc)
+        if top_motifs:
+            pos = n // (len(top_motifs) + 1)
+            for name in top_motifs:
+                m = ctx.motifs[name]
+                s = dna.insert_motif(s, m["consensus"], pos)
+                pos += m["length"] + 10
         init.append(s)
-    scored = consider(init)
+    consider(init)
 
-    # phase 2: local search around the current elites with repair and motif insertion
-    while ctx.remaining > 0:
-        pool = sorted(seen.items(), key=lambda kv: -kv[1])[:8]
-        if not pool:
-            break
+    # phase 2: iterative local search with wider batches and motif-aware mutations
+    elite_k = 2
+    while ctx.remaining >= elite_k:
+        elites = [s for s, f in sorted(seen.items(), key=lambda kv: -kv[1])[:elite_k]]
         batch = []
-        width = min(ctx.remaining, 32)
+        width = min(ctx.remaining, 16)
         for _ in range(width):
-            parent = pool[rng.randrange(len(pool))][0]
+            parent = rng.choice(elites)
             child = dna.mutate(parent, rng, n_subs=rng.choice([1, 2, 3]))
+            if top_motifs and rng.random() < 0.3:
+                name = rng.choice(top_motifs)
+                m = ctx.motifs[name]
+                pos = rng.randrange(0, max(1, n - m["length"]))
+                child = dna.insert_motif(child, m["consensus"], pos)
             child = dna.repair_gc(child, 0.45, rng, tolerance=0.03)
-            name = rng.choice(sorted(ctx.motifs))
-            m = ctx.motifs[name]
-            pos = rng.randrange(0, n - m["length"])
-            child = dna.insert_motif(child, m["consensus"], pos)
             batch.append(child)
         if not consider(batch):
             break

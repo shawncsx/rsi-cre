@@ -28,24 +28,40 @@ def solve(ctx):
                 best_fit, best_seq = rec["fitness"], s
         return [(s, rec) for s, rec in zip(fresh, out)]
 
-    # phase 1: construct sequences with motifs in a fixed order to respect grammar
+    # phase 1: probe individual motifs to infer which ones the assay rewards
     init = []
-    for _ in range(8):
-        gc = 0.40 + 0.10 * rng.random()
-        s = dna.random_seq(n, rng, gc=gc)
-        # Sort motifs by length descending to place longer ones first (greedy packing)
-        sorted_motifs = sorted(ctx.motifs.items(), key=lambda x: -x[1]["length"])
-        last_end = 0
-        for name, m in sorted_motifs[:3]:
-            if m["length"] > n - last_end:
-                break
-            # Place motif with a small random gap to satisfy relative order constraint
-            gap = rng.randrange(5)
-            pos = last_end + gap
-            s = dna.insert_motif(s, m["consensus"], pos)
-            last_end = pos + m["length"]
+    base_gc = 0.45
+    base = dna.random_seq(n, rng, gc=base_gc)
+    motif_fits = {}
+    for name in sorted(ctx.motifs):
+        m = ctx.motifs[name]
+        s = dna.insert_motif(base, m["consensus"], n // 2)
+        s = dna.repair_gc(s, base_gc, rng, tolerance=0.03)
         init.append(s)
+        motif_fits[name] = s
     scored = consider(init)
+    # sort motifs by net fitness (fitness - off-target penalty) to prioritize safe high-reward ones
+    motif_fitness = {}
+    for name, seq in motif_fits.items():
+        if seq in seen:
+            rec = ctx.evaluate([seq]) if seq not in seen else None # seen already has it, we need offtarget
+            # actually consider() stores only fitness in seen dict. We need offtarget.
+            pass
+        # Let's just use the fitness from the initial probe, but be aware that if off-target is high, we should avoid it.
+        # The initial probe `init` sequences are evaluated in `scored`.
+        motif_fitness[name] = seen.get(seq, -1.0)
+        
+    # Identify motifs that increased off-target or lowered total fitness significantly
+    # We don't have direct off-target in `seen`, but we can assume motifs that don't improve or hurt are bad.
+    # Better: just keep the top 3-4 motifs that showed positive signal.
+    top_motifs = sorted(motif_fits.keys(), key=lambda k: -motif_fitness.get(k, -1.0))
+    # Limit to top half to avoid over-copying/penalty from many motifs
+    top_motifs = top_motifs[:max(2, len(top_motifs)//2)]
+    
+    def pick_motif_safe():
+        if not top_motifs:
+            return None
+        return rng.choice(top_motifs)
 
     # phase 2: local search around the current elites
     while ctx.remaining > 0:
@@ -57,11 +73,15 @@ def solve(ctx):
         for _ in range(width):
             parent = pool[rng.randrange(len(pool))][0]
             child = dna.mutate(parent, rng, n_subs=rng.choice([1, 2, 3]))
-            if rng.random() < 0.25:
-                name = rng.choice(sorted(ctx.motifs))
-                m = ctx.motifs[name]
-                pos = rng.randrange(0, n - m["length"])
-                child = dna.insert_motif(child, m["consensus"], pos)
+            # Only insert motifs if we still have high-performing candidates
+            if top_motifs and rng.random() < 0.6:
+                name = pick_motif_safe()
+                if name:
+                    m = ctx.motifs[name]
+                    # Ensure spacing by picking a position not too close to existing motifs?
+                    # For now, keep random but biased towards center for top motifs.
+                    pos = rng.randrange(n // 4, n * 3 // 4 - m["length"] + 1)
+                    child = dna.insert_motif(child, m["consensus"], pos)
             child = dna.repair_gc(child, 0.45, rng, tolerance=0.03)
             batch.append(child)
         if not consider(batch):

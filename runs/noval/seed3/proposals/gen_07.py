@@ -28,34 +28,52 @@ def solve(ctx):
                 best_fit, best_seq = rec["fitness"], s
         return [(s, rec) for s, rec in zip(fresh, out)]
 
-    # phase 1: probe single motifs at all positions to discover preferred order/spacing
-    init = []
+    # phase 1: probe motifs in isolation to identify the best anchor
+    anchor_motif = None
+    anchor_pos = n // 2
+    probe_budget = min(16, ctx.budget // 4)
     for name in sorted(ctx.motifs):
+        if ctx.remaining < 2:
+            break
         m = ctx.motifs[name]
-        gc = 0.40 + 0.10 * rng.random()
-        s = dna.random_seq(n, rng, gc=gc)
-        for pos in range(n - m["length"] + 1):
-            s = dna.insert_motif(s, m["consensus"], pos)
-            init.append(s)
-    scored = consider(init)
-
-    # phase 2: local search around the current elites
+        # Test consensus in middle
+        s_anchor = dna.random_seq(n, rng, gc=0.5)
+        s_anchor = dna.insert_motif(s_anchor, m["consensus"], n // 2)
+        out = consider([s_anchor])
+        if out and out[0][1]["fitness"] > (best_fit if best_fit > 0 else -1):
+            best_fit = out[0][1]["fitness"]
+            best_seq = s_anchor
+            anchor_motif = m
+            anchor_pos = n // 2
+    
+    # phase 2: guided local search around the best anchor
     while ctx.remaining > 0:
-        pool = sorted(seen.items(), key=lambda kv: -kv[1])[:8]
+        pool = sorted(seen.items(), key=lambda kv: -kv[1])[:4]
         if not pool:
             break
         batch = []
-        width = min(ctx.remaining, 16)
-        for _ in range(width):
+        # Allocate remaining budget to mutation steps
+        steps = min(ctx.remaining, 32)
+        for _ in range(steps):
             parent = pool[rng.randrange(len(pool))][0]
-            child = dna.mutate(parent, rng, n_subs=rng.choice([1, 2, 3]))
-            if rng.random() < 0.25:
-                name = rng.choice(sorted(ctx.motifs))
-                m = ctx.motifs[name]
-                pos = rng.randrange(0, n - m["length"])
-                child = dna.insert_motif(child, m["consensus"], pos)
-            child = dna.repair_gc(child, 0.45, rng, tolerance=0.03)
+            # Mutation with a bias towards maintaining motif structure
+            n_subs = rng.choice([1, 2])
+            child = dna.mutate(parent, rng, n_subs=n_subs)
+            
+            # If we have an anchor motif, try to preserve it or add secondary motifs
+            if anchor_motif and rng.random() < 0.3:
+                # Keep the anchor motif intact by re-inserting it if mutated away
+                # Or, add a random secondary motif if we haven't
+                secondary_names = [n for n in ctx.motifs if n != anchor_motif and ctx.motifs[n] != anchor_motif]
+                if secondary_names and rng.random() < 0.5:
+                    sec_name = rng.choice(secondary_names)
+                    sec_m = ctx.motifs[sec_name]
+                    pos = rng.randrange(0, n - sec_m["length"])
+                    child = dna.insert_motif(child, sec_m["consensus"], pos)
+            
+            child = dna.repair_gc(child, 0.50, rng, tolerance=0.05)
             batch.append(child)
+            
         if not consider(batch):
             break
 

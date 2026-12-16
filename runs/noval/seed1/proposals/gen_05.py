@@ -28,19 +28,27 @@ def solve(ctx):
                 best_fit, best_seq = rec["fitness"], s
         return [(s, rec) for s, rec in zip(fresh, out)]
 
-    # phase 1: broad random sampling with varied GC and 0-2 random motifs
+    # phase 1: probe individual motifs to identify high-reward ones
     init = []
-    n_init = min(16, max(8, ctx.budget // 6))
+    n_init = min(48, max(8, ctx.budget // 4))
     for i in range(n_init):
-        gc = 0.40 + 0.10 * rng.random()
+        gc = 0.40 + 0.05 * rng.random()
         s = dna.random_seq(n, rng, gc=gc)
-        for _ in range(rng.randrange(0, 3)):
-            name = rng.choice(sorted(ctx.motifs))
+        if i < len(ctx.motifs):
+            name = sorted(ctx.motifs)[i]
             m = ctx.motifs[name]
             pos = rng.randrange(0, n - m["length"])
             s = dna.insert_motif(s, m["consensus"], pos)
+        else:
+            for _ in range(rng.randrange(0, 2)):
+                name = rng.choice(sorted(ctx.motifs))
+                m = ctx.motifs[name]
+                pos = rng.randrange(0, n - m["length"])
+                s = dna.insert_motif(s, m["consensus"], pos)
         init.append(s)
     scored = consider(init)
+    
+    preferred_names = sorted(ctx.motifs)
 
     # phase 2: local search around the current elites
     while ctx.remaining > 0:
@@ -52,11 +60,11 @@ def solve(ctx):
         for _ in range(width):
             parent = pool[rng.randrange(len(pool))][0]
             child = dna.mutate(parent, rng, n_subs=rng.choice([1, 2, 3]))
-        if rng.random() < 0.5:
-            name = rng.choice(sorted(ctx.motifs))
-            m = ctx.motifs[name]
-            pos = rng.randrange(0, n - m["length"])
-            child = dna.insert_motif(child, m["consensus"], pos)
+            if rng.random() < 0.50:
+                name = rng.choice(preferred_names)
+                m = ctx.motifs[name]
+                pos = rng.randrange(0, n - m["length"])
+                child = dna.insert_motif(child, m["consensus"], pos)
             child = dna.repair_gc(child, 0.45, rng, tolerance=0.03)
             batch.append(child)
         if not consider(batch):

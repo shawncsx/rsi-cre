@@ -299,23 +299,40 @@ class OpenAICompatProposer(_Base):
         self.max_tokens = max_tokens
 
     def _chat(self, messages: List[Dict[str, str]]) -> str:
+        import time
+
         import requests
 
-        r = requests.post(
-            f"{self.base_url}/chat/completions",
-            headers={"Authorization": f"Bearer {self.api_key}"},
-            json={"model": self.model, "messages": messages,
-                  "temperature": self.temperature, "max_tokens": self.max_tokens},
-            timeout=900,
-        )
-        r.raise_for_status()
-        return r.json()["choices"][0]["message"]["content"]
+        last_err: Optional[Exception] = None
+        for attempt in range(6):
+            try:
+                r = requests.post(
+                    f"{self.base_url}/chat/completions",
+                    headers={"Authorization": f"Bearer {self.api_key}"},
+                    json={"model": self.model, "messages": messages,
+                          "temperature": self.temperature, "max_tokens": self.max_tokens},
+                    timeout=900,
+                )
+                if r.status_code in (429, 500, 502, 503, 504):
+                    wait = min(60.0, 4.0 * (2 ** attempt))
+                    print(f"[proposer] HTTP {r.status_code}, retrying in {wait:.0f}s", flush=True)
+                    time.sleep(wait)
+                    continue
+                r.raise_for_status()
+                return r.json()["choices"][0]["message"]["content"]
+            except requests.RequestException as e:  # network hiccup: back off and retry
+                last_err = e
+                time.sleep(min(30.0, 2.0 * (attempt + 1)))
+        if last_err is not None:
+            raise last_err
+        raise RuntimeError(f"proposer failed after retries (last HTTP status {r.status_code})")
 
 
 def get_proposer(name: str = "ollama", **kwargs):
     if name == "ollama":
-        return OllamaProposer(**kwargs)
+        allowed = {"model", "host", "temperature", "num_predict", "think"}
+        return OllamaProposer(**{k: v for k, v in kwargs.items() if k in allowed and v is not None})
     if name == "openai":
-        return OpenAICompatProposer(**kwargs)
+        return OpenAICompatProposer(**{k: v for k, v in kwargs.items() if v is not None})
     raise ValueError(f"unknown proposer backend: {name}")
 

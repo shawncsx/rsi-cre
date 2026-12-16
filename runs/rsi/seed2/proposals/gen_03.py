@@ -28,24 +28,48 @@ def solve(ctx):
                 best_fit, best_seq = rec["fitness"], s
         return [(s, rec) for s, rec in zip(fresh, out)]
 
-    # phase 1: broad random sampling with varied GC and single motif insertion
+    # Phase 1: probe motifs individually to infer assay signal
+    # Create a base sequence and test each motif insertion
+    base_seq = dna.random_seq(n, ctx.rng, gc=0.45)
+    base_rec = ctx.evaluate([base_seq])
+    seen[base_seq] = base_rec[0]["fitness"]
+    base_fit = base_rec[0]["fitness"]
+    
+    motif_scores = {}
+    for name, m in ctx.motifs.items():
+        if ctx.remaining <= 0:
+            break
+        probe_pos = n // 4
+        probe_seq = dna.insert_motif(base_seq, m["consensus"], probe_pos)
+        if probe_seq not in seen:
+            probe_recs = ctx.evaluate([probe_seq])
+            seen[probe_seq] = probe_recs[0]["fitness"]
+            motif_scores[name] = probe_recs[0]["fitness"] - base_fit
+    
+    # Phase 2: guided local search using motif signals
+    # Prefer motifs that show positive fitness impact
+    if motif_scores:
+        preferred_motifs = [name for name, score in motif_scores.items() if score > 0]
+        if not preferred_motifs:
+            # Fall back to top 3 motifs by score
+            top_motifs = sorted(motif_scores.items(), key=lambda x: -x[1])[:3]
+            preferred_motifs = [name for name, _ in top_motifs]
+    else:
+        preferred_motifs = list(ctx.motifs.keys())[:2]
+    
+    # Generate initial candidates using preferred motifs
     init = []
-    n_init = min(1, max(1, ctx.budget // 64))
+    n_init = min(32, max(16, ctx.budget // 4))
     for i in range(n_init):
         gc = 0.40 + 0.10 * rng.random()
         s = dna.random_seq(n, rng, gc=gc)
+        # Insert 1-2 preferred motifs
+        for _ in range(rng.randrange(1, 3)):
+            name = rng.choice(preferred_motifs)
+            m = ctx.motifs[name]
+            pos = rng.randrange(0, n - m["length"])
+            s = dna.insert_motif(s, m["consensus"], pos)
         init.append(s)
-    scored = consider(init)
-    
-    # extend with targeted mutations of current best to preserve discovered structure
-    while len(init) < min(32, ctx.budget // 4):
-        parent = [s for s in init if s not in seen][0]
-        child = dna.mutate(parent, rng, n_subs=1)
-        gc = dna.gc_content(child)
-        target_gc = 0.45 + 0.05 * rng.random()
-        if abs(gc - target_gc) > 0.02:
-            child = dna.repair_gc(child, target_gc, rng, tolerance=0.03)
-        init.append(child)
     scored = consider(init)
 
     # phase 2: local search around the current elites

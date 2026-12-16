@@ -28,41 +28,49 @@ def solve(ctx):
                 best_fit, best_seq = rec["fitness"], s
         return [(s, rec) for s, rec in zip(fresh, out)]
 
-    # phase 1: probe each motif individually to find high-value ones
+    # phase 1a: probe each motif individually to find which ones help
+    probe_seqs = []
+    probe_map = []
+    for name, m in ctx.motifs.items():
+        base = dna.random_seq(n, rng, gc=0.45)
+        for frac in [0.25, 0.50, 0.75]:
+            pos = int(frac * (n - m["length"]))
+            s = dna.insert_motif(base, m["consensus"], pos)
+            probe_seqs.append(s)
+            probe_map.append((s, name))
+    consider(probe_seqs)
+    # rank motifs by mean fitness of their probe sequences
     motif_scores = {}
-    for name in sorted(ctx.motifs):
-        m = ctx.motifs[name]
-        s = dna.random_seq(n, rng, gc=0.45)
-        s = dna.insert_motif(s, m["consensus"], rng.randrange(0, n - m["length"]))
-        score = sum([r["fitness"] for r in consider([s])])
-        motif_scores[name] = score
-    # select top 2 motifs and insert them into base sequences
-    top_names = sorted(motif_scores, key=motif_scores.get, reverse=True)[:2]
+    for s, name in probe_map:
+        motif_scores.setdefault(name, []).append(seen.get(s, 0.0))
+    top_motif = max(motif_scores, key=lambda k: sum(motif_scores[k]) / len(motif_scores[k])) if motif_scores else None
+
+    # phase 1b: broader random sampling with top motif only
     init = []
-    n_init = min(16, max(8, ctx.budget // 6))
+    n_init = min(16, max(8, ctx.budget // 8))
     for i in range(n_init):
         gc = 0.40 + 0.10 * rng.random()
         s = dna.random_seq(n, rng, gc=gc)
-        for name in top_names:
-            m = ctx.motifs[name]
+        if top_motif:
+            m = ctx.motifs[top_motif]
             pos = rng.randrange(0, n - m["length"])
             s = dna.insert_motif(s, m["consensus"], pos)
         init.append(s)
     scored = consider(init)
 
-    # phase 2: local search around the current elites
+    # phase 2: local search around the current elites using top motif
     while ctx.remaining > 0:
         pool = sorted(seen.items(), key=lambda kv: -kv[1])[:8]
-        if not pool:
+        if not pool or ctx.remaining <= 0:
             break
         batch = []
-        width = min(ctx.remaining, 16)
+        width = max(1, min(12, ctx.remaining))
         for _ in range(width):
             parent = pool[rng.randrange(len(pool))][0]
             child = dna.mutate(parent, rng, n_subs=rng.choice([1, 2, 3]))
-            if rng.random() < 0.25:
-                name = rng.choice(sorted(ctx.motifs))
-                m = ctx.motifs[name]
+            # only insert the top-scoring motif to keep off-target low
+            if rng.random() < 0.30 and top_motif:
+                m = ctx.motifs[top_motif]
                 pos = rng.randrange(0, n - m["length"])
                 child = dna.insert_motif(child, m["consensus"], pos)
             child = dna.repair_gc(child, 0.45, rng, tolerance=0.03)

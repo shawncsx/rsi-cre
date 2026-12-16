@@ -31,6 +31,9 @@ def main() -> None:
     ap.add_argument("--budget", type=int, default=128)
     ap.add_argument("--backend", default="ollama")
     ap.add_argument("--model", default="Qwen3.5:4B")
+    ap.add_argument("--base-url", default=os.environ.get("RSI_BASE_URL"))
+    ap.add_argument("--api-key", default=os.environ.get("RSI_API_KEY"))
+    ap.add_argument("--max-tokens", type=int, default=2000)
     ap.add_argument("--temperature", type=float, default=0.35)
     ap.add_argument("--margin", type=float, default=0.015)
     ap.add_argument("--out", default=None)
@@ -58,7 +61,10 @@ def main() -> None:
         print(json.dumps(summary, indent=2))
         return
 
-    proposer = get_proposer(args.backend, model=args.model, temperature=args.temperature)
+    proposer = get_proposer(args.backend, model=args.model, temperature=args.temperature,
+                            base_url=args.base_url, api_key=args.api_key,
+                            max_tokens=args.max_tokens)
+    print(f"[proposer] backend={args.backend} model={args.model}", flush=True)
     summary = run_loop(
         seed_source=seed_source,
         proposer=proposer,

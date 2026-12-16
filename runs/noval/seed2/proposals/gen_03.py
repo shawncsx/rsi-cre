@@ -23,39 +23,38 @@ def solve(ctx):
             return []
         out = ctx.evaluate(fresh)
         for s, rec in zip(fresh, out):
-            seen[s] = rec["fitness"]
+            seen.add(s)
             if rec["fitness"] > best_fit:
                 best_fit, best_seq = rec["fitness"], s
         return [(s, rec) for s, rec in zip(fresh, out)]
 
-    # phase 1: broad random sampling with varied GC and best motif placement
+    # phase 1a: probe each motif in isolation to infer which the assay rewards
+    probe_seqs = []
+    probe_records = []
+    for name in sorted(ctx.motifs):
+        m = ctx.motifs[name]
+        s = dna.random_seq(n, rng, gc=0.45)
+        s = dna.insert_motif(s, m["consensus"], n // 2 - m["length"] // 2)
+        probe_seqs.append(s)
+    probe_out = ctx.evaluate(probe_seqs)
+    motif_scores = []
+    for s, rec in zip(probe_seqs, probe_out):
+        score = rec["fitness"] - 0.5 * rec.get("penalty", 0.0) - 0.3 * rec.get("offtarget", 0.0)
+        motif_scores.append((score, s))
+    motif_scores.sort(key=lambda x: -x[0])
+
+    # phase 1b: sample sequences using top-ranked motifs in inferred order
     init = []
-    n_init = min(24, max(8, ctx.budget // 6))
+    n_init = min(48, max(8, ctx.budget // 4))
     for i in range(n_init):
         gc = 0.40 + 0.10 * rng.random()
         s = dna.random_seq(n, rng, gc=gc)
-        best_s = s
-        best_fit = -1.0
-        seen_local = {}
-        # Try all motifs and find the best placement for each sequence
-        for name in sorted(ctx.motifs):
+        # insert up to 3 top motifs in order with spacing
+        top_names = [ms[0] for ms in motif_scores[:3]]
+        positions = [n * (i + 1) // (len(top_names) + 1) for i in range(len(top_names))]
+        for name, pos in zip(top_names, positions):
             m = ctx.motifs[name]
-            for pos in range(n - m["length"] + 1):
-                cand = dna.insert_motif(s, m["consensus"], pos)
-                if cand not in seen_local:
-                    # Evaluate just this candidate to find the best one
-                    # We do a mini-evaluation here to pick the best motif/pos combo
-                    # Since we can't call ctx.evaluate directly on single items efficiently without overhead,
-                    # we rely on the fact that random insertion is costly.
-                    # Instead, let's just insert one random motif but ensure it's the best possible one for this seed.
-                    # Actually, to save evaluations, we'll just pick the first motif and scan positions?
-                    # No, scanning all positions for all motifs is too expensive per sequence.
-                    # Let's stick to 1 random motif but ensure we don't waste on bad placements.
-                    # Actually, the prompt says "probe single motifs first".
-                    # Let's try a different approach: pick one motif and scan positions?
-                    # That's still expensive.
-                    # Let's just insert one random motif, but reduce the count significantly to save budget for local search.
-                    break 
+            s = dna.insert_motif(s, m["consensus"], pos)
         init.append(s)
     scored = consider(init)
 

@@ -28,25 +28,43 @@ def solve(ctx):
                 best_fit, best_seq = rec["fitness"], s
         return [(s, rec) for s, rec in zip(fresh, out)]
 
-    # phase 1: probe single motifs to find the best rewarded one
-    best_m_name, best_m_fit = "", -float('inf')
-    n_init = min(16, max(8, ctx.budget // 3))
-    for name in sorted(ctx.motifs):
+    # phase 1: probe single motifs to infer which the assay rewards
+    motif_scores = {name: [] for name in ctx.motifs}
+    probe_batch = []
+    names = sorted(ctx.motifs)
+    for name in names:
         m = ctx.motifs[name]
-        gc = 0.42 + 0.06 * rng.random()
-        s = dna.random_seq(n, rng, gc=gc)
+        s = dna.random_seq(n, rng, gc=0.45)
         pos = rng.randrange(0, n - m["length"])
         s = dna.insert_motif(s, m["consensus"], pos)
-        fit = ctx.evaluate([s])[0]["fitness"]
-        if fit > best_m_fit:
-            best_m_fit, best_m_name = fit, name
-    # build initial population with the best single motif
+        probe_batch.append(s)
+    # also probe a few random sequences without motifs
+    for _ in range(4):
+        probe_batch.append(dna.random_seq(n, rng, gc=0.45))
+    consider(probe_batch)
+    # record which motifs appear in the top-scoring sequences
+    top_seqs = sorted(seen.items(), key=lambda kv: -kv[1])[:5]
+    good_motifs = []
+    for seq, _ in top_seqs:
+        for name in names:
+            m = ctx.motifs[name]
+            sites = dna.find_sites(seq, m["pwm"], threshold=0.7)
+            if sites:
+                good_motifs.append(name)
+    good_motifs = list(set(good_motifs))
+    if not good_motifs:
+        good_motifs = names
+    ctx.log("good motifs: %s" % good_motifs)
     init = []
-    for _ in range(min(16, max(8, ctx.budget // 4))):
-        gc = 0.42 + 0.06 * rng.random()
+    n_init = min(16, max(8, ctx.budget // 10))
+    for i in range(n_init):
+        gc = 0.40 + 0.10 * rng.random()
         s = dna.random_seq(n, rng, gc=gc)
-        pos = rng.randrange(0, n - ctx.motifs[best_m_name]["length"])
-        s = dna.insert_motif(s, ctx.motifs[best_m_name]["consensus"], pos)
+        for _ in range(rng.randrange(0, 3)):
+            name = rng.choice(good_motifs)
+            m = ctx.motifs[name]
+            pos = rng.randrange(0, n - m["length"])
+            s = dna.insert_motif(s, m["consensus"], pos)
         init.append(s)
     scored = consider(init)
 

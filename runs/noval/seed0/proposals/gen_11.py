@@ -28,34 +28,38 @@ def solve(ctx):
                 best_fit, best_seq = rec["fitness"], s
         return [(s, rec) for s, rec in zip(fresh, out)]
 
-    # phase 1: broad random sampling with varied GC and fixed ordered motifs
+    # phase 1: probe each motif individually to rank them
+    ranked_motifs = []
+    probe_budget = min(len(ctx.motifs) + 4, ctx.budget // 4)
+    for name, m in sorted(ctx.motifs.items()):
+        if ctx.remaining < probe_budget: break
+        s = dna.random_seq(n, rng, gc=0.45)
+        pos = n // 2
+        s = dna.insert_motif(s, m["consensus"], pos)
+        rec = ctx.evaluate([s])[0]
+        ranked_motifs.append((name, rec["fitness"]))
+    ranked_motifs.sort(key=lambda x: -x[1])
+    top_motifs = [name for name, _ in ranked_motifs[:3]]
+    
     init = []
-    n_init = min(2, max(2, ctx.budget // 6))
+    n_init = min(32, max(8, ctx.budget // 4))
     for i in range(n_init):
         gc = 0.40 + 0.10 * rng.random()
         s = dna.random_seq(n, rng, gc=gc)
-        # assemble motifs in a fixed order to test structural impact
-        names = ["motif_A", "motif_B"]
-        if len(ctx.motifs) >= 2:
-            m1 = ctx.motifs["motif_A"]
-            m2 = ctx.motifs.get("motif_B")
-            if m2 is None:
-                # fallback to second available motif
-                for name in sorted(ctx.motifs):
-                    if name != "motif_A":
-                        m2 = ctx.motifs[name]
-                        break
-            if m1 and m2:
-                pos1 = rng.randrange(0, n - m1["length"])
-                s = dna.insert_motif(s, m1["consensus"], pos1)
-                pos2 = rng.randrange(pos1 + 10, n - m2["length"] + 10)
-                s = dna.insert_motif(s, m2["consensus"], pos2)
+        if len(top_motifs) >= 2:
+            # Insert top 2 motifs with wider, randomized spacing to find preferred gaps
+            pos1 = rng.randrange(0, n // 3)
+            s = dna.insert_motif(s, ctx.motifs[top_motifs[0]]["consensus"], pos1)
+            pos2 = pos1 + rng.randrange(50, n - pos1 - 50)
+            s = dna.insert_motif(s, ctx.motifs[top_motifs[1]]["consensus"], pos2)
+        elif len(top_motifs) == 1:
+            s = dna.insert_motif(s, ctx.motifs[top_motifs[0]]["consensus"], n // 3)
         init.append(s)
     scored = consider(init)
 
     # phase 2: local search around the current elites
     while ctx.remaining > 0:
-        pool = sorted(seen.items(), key=lambda kv: -kv[1])[:8]
+        pool = sorted(seen.items(), key=lambda kv: -kv[1])[:16]
         if not pool:
             break
         batch = []
