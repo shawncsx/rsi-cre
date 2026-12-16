@@ -28,33 +28,41 @@ def solve(ctx):
                 best_fit, best_seq = rec["fitness"], s
         return [(s, rec) for s, rec in zip(fresh, out)]
 
-    # phase 1: probe each motif in isolation to rank them by target fitness
-    probe_results = []
-    top_motifs = []
-    probe_budget = ctx.budget // 3
-    
-    # Create a clean base sequence for consistent motif testing
-    base_probe = dna.random_seq(n, rng, gc=0.5)
-    base_probe = dna.repair_gc(base_probe, 0.45, rng, tolerance=0.03)
-    consider([base_probe])
-    
-    # Test each motif individually
+    # Phase 1: probe each motif individually to infer target/off-target classification
+    motif_channels = {}
+    probe_batch = []
+    probe_map = {}
     for name in ctx.motifs:
-        if ctx.remaining < probe_budget // 2:
-            break
         m = ctx.motifs[name]
+        s = dna.random_seq(n, rng, gc=0.45)
         pos = n // 2 - m["length"] // 2
-        probe_seq = dna.insert_motif(base_probe, m["consensus"], pos)
-        probe_seq = dna.repair_gc(probe_seq, 0.45, rng, tolerance=0.03)
-        res = consider([probe_seq])
-        if res:
-            probe_results.append((name, res[0][1]["fitness"], res[0][1]["target"]))
-    
-    # Select top 3 motifs by target fitness
-    probe_results.sort(key=lambda x: -x[1])
-    top_motifs = [name for name, _, _ in probe_results[:3]]
+        s = dna.insert_motif(s, m["consensus"], pos)
+        probe_batch.append(s)
+        probe_map[s] = name
+    if probe_batch and ctx.remaining >= len(probe_batch):
+        recs = consider(probe_batch)
+        for s, rec in recs:
+            motif_channels[probe_map[s]] = {"target": rec["target"], "offtarget": rec["offtarget"], "penalty": rec["penalty"]}
 
-    # phase 2: local search with motif-aware mutations
+    # Rank motifs: high target, low offtarget
+    ranked = sorted(motif_channels.keys(), key=lambda k: (motif_channels[k]["target"] - motif_channels[k]["offtarget"]), reverse=True)
+    top_target = ranked[:4]
+    bottom_off = ranked[-3:]
+
+    # Phase 2: initialize with random sequences, biased toward top target motifs
+    n_init = min(16, max(4, ctx.budget // 10))
+    init = []
+    for i in range(n_init):
+        s = dna.random_seq(n, rng, gc=0.45)
+        if rng.random() < 0.6:
+            name = rng.choice(top_target)
+            m = ctx.motifs[name]
+            pos = rng.randrange(0, n - m["length"])
+            s = dna.insert_motif(s, m["consensus"], pos)
+        init.append(s)
+    consider(init)
+
+    # Phase 3: local search biased to insert top-target motifs with preferred gap structure
     while ctx.remaining > 0:
         pool = sorted(seen.items(), key=lambda kv: -kv[1])[:8]
         if not pool:
@@ -63,28 +71,15 @@ def solve(ctx):
         width = min(ctx.remaining, 16)
         for _ in range(width):
             parent = pool[rng.randrange(len(pool))][0]
-            child = dna.mutate(parent, rng, n_subs=rng.choice([1, 2]))
-            if top_motifs:
-                for _ in range(2):
-                    name = rng.choice(top_motifs)
-                    m = ctx.motifs[name]
-                    sites = dna.find_sites(child, m["pwm"], 0.65)
-                    if sites:
-                        pos = sites[rng.randrange(len(sites))][0]
-                    else:
-                        pos = rng.randrange(0, max(1, n - m["length"]))
-                    child = dna.insert_motif(child, m["consensus"], pos)
+            child = dna.mutate(parent, rng, n_subs=rng.choice([1, 2, 3]))
+            if rng.random() < 0.5:
+                name = rng.choice(top_target)
+                m = ctx.motifs[name]
+                pos = rng.randrange(0, n - m["length"])
+                child = dna.insert_motif(child, m["consensus"], pos)
             child = dna.repair_gc(child, 0.45, rng, tolerance=0.03)
             batch.append(child)
-        results = consider(batch)
-        if results:
-            # Keep top candidates but penalize those with high off-target values
-            scored = []
-            for s, f in seen.items():
-                off_t = seen.get("off_" + s, 0.0)  # placeholder logic
-            # Instead, simply prune by fitness and keep top 6 to force diversity
-            pool = sorted(seen.items(), key=lambda kv: -kv[1])[:6]
-        if not results:
+        if not consider(batch):
             break
 
     ctx.log("seed harness best=%.3f after %d evals" % (best_fit, ctx.spent))

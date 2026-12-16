@@ -23,24 +23,72 @@ def solve(ctx):
             return []
         out = ctx.evaluate(fresh)
         for s, rec in zip(fresh, out):
-            # Penalize off-target activity to prioritize cleaner sequences
-            adjusted_fitness = rec["fitness"] - 0.5 * rec.get("offtarget", 0.0)
             seen[s] = rec["fitness"]
-            if adjusted_fitness > best_fit:
+            if rec["fitness"] > best_fit:
                 best_fit, best_seq = rec["fitness"], s
         return [(s, rec) for s, rec in zip(fresh, out)]
 
-    # phase 1: broad random sampling with varied GC and 0-2 random motifs
+    # phase 1: probe each motif individually to infer target/offtarget channels
+    motif_names = sorted(ctx.motifs.keys())
+    target_motifs = []
+    offtarget_motifs = []
+    
+    # Use ~128//12 ≈ 10 slots for probing if we probe all 12, or fewer if budget is tight
+    # We will create one sequence per motif, inserting it in a neutral background
+    probe_seqs = []
+    probe_map = {}
+    for name in motif_names:
+        m = ctx.motifs[name]
+        # Create a neutral background
+        bg = dna.random_seq(n, rng, gc=0.45)
+        # Insert the motif in the middle
+        pos = (n - m["length"]) // 2
+        seq = dna.insert_motif(bg, m["consensus"], pos)
+        probe_seqs.append(seq)
+        probe_map[seq] = name
+        
+    # Evaluate probes
+    probe_results = consider(probe_seqs)
+    
+    # Identify motifs based on target and offtarget scores
+    # If a motif yields high target score, it's likely part of the target grammar.
+    # If it yields high offtarget score, it's part of the off-target program.
+    for s, rec in probe_results:
+        name = probe_map.get(s)
+        if name is None:
+            continue
+        if rec.get("target", 0) > 0.1: # Threshold for likely target
+            target_motifs.append(name)
+        elif rec.get("offtarget", 0) > 0.1: # Threshold for likely off-target
+            offtarget_motifs.append(name)
+            
+    # If no motifs were identified as target, fallback to random selection or all
+    if not target_motifs:
+        target_motifs = motif_names[:4] # Just take first few as a guess
+        ctx.log("No clear target motifs, using random selection")
+        
+    # Phase 1.5: Generate better candidates using identified target motifs
     init = []
-    n_init = min(24, max(8, ctx.budget // 6))
+    n_init = min(32, max(8, ctx.budget // 4))
     for i in range(n_init):
         gc = 0.40 + 0.10 * rng.random()
         s = dna.random_seq(n, rng, gc=gc)
-        for _ in range(rng.randrange(0, 3)):
-            name = rng.choice(sorted(ctx.motifs))
-            m = ctx.motifs[name]
-            pos = rng.randrange(0, n - m["length"])
-            s = dna.insert_motif(s, m["consensus"], pos)
+        
+        # Insert target motifs with random spacing to explore the grammar
+        # We place them in distinct regions to maintain relative order somewhat
+        if target_motifs:
+            # Shuffle target motifs to explore order
+            shuffled_motifs = target_motifs[:]
+            rng.shuffle(shuffled_motifs)
+            
+            # Determine positions
+            positions = [rng.randrange(0, n - ctx.motifs[name]["length"]) for name in shuffled_motifs]
+            # Ensure some minimum distance between them if possible, though not strictly required
+            for name in shuffled_motifs:
+                m = ctx.motifs[name]
+                pos = rng.randrange(0, n - m["length"])
+                s = dna.insert_motif(s, m["consensus"], pos)
+                
         init.append(s)
     scored = consider(init)
 

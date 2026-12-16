@@ -23,57 +23,53 @@ def solve(ctx):
             return []
         out = ctx.evaluate(fresh)
         for s, rec in zip(fresh, out):
-            seen[s] = rec["fitness"]
+            seen[s] = rec
             if rec["fitness"] > best_fit:
                 best_fit, best_seq = rec["fitness"], s
         return [(s, rec) for s, rec in zip(fresh, out)]
 
-    # Phase 1: probe motifs individually to infer assay signal
-    # Create a base sequence and test each motif insertion
-    base_seq = dna.random_seq(n, ctx.rng, gc=0.45)
-    base_rec = ctx.evaluate([base_seq])
-    seen[base_seq] = base_rec[0]["fitness"]
-    base_fit = base_rec[0]["fitness"]
-    
-    motif_scores = {}
-    for name, m in ctx.motifs.items():
-        # Insert motif at a fixed position to test its effect
-        probe_pos = n // 4  # consistent position for fair comparison
-        probe_seq = dna.insert_motif(base_seq, m["consensus"], probe_pos)
-        if probe_seq not in seen:
-            probe_recs = ctx.evaluate([probe_seq])
-            seen[probe_seq] = probe_recs[0]["fitness"]
-            motif_scores[name] = probe_recs[0]["fitness"] - base_fit
-    
-    # Phase 2: guided local search using motif signals
-    # Prefer motifs that show positive fitness impact
-    if motif_scores:
-        preferred_motifs = [name for name, score in motif_scores.items() if score > 0]
-        if not preferred_motifs:
-            # Fall back to top 3 motifs by score
-            top_motifs = sorted(motif_scores.items(), key=lambda x: -x[1])[:3]
-            preferred_motifs = [name for name, _ in top_motifs]
-    else:
-        preferred_motifs = list(ctx.motifs.keys())[:2]
-    
-    # Generate initial candidates using preferred motifs
+    # phase 1: probe individual motifs to identify safe vs off-target ones
+    probe_seqs = []
+    probe_names = []
+    n_probe = min(12, len(ctx.motifs))
+    for i in range(n_probe):
+        name = sorted(ctx.motifs)[i]
+        m = ctx.motifs[name]
+        s = dna.random_seq(n, rng, gc=0.45)
+        pos = rng.randrange(0, n - m["length"])
+        s = dna.insert_motif(s, m["consensus"], pos)
+        probe_seqs.append(s)
+        probe_names.append(name)
+    scored = consider(probe_seqs)
+    # Determine which motifs are off-target (high offtarget channel)
+    offtarget_names = set()
+    for s, name in zip(probe_seqs, probe_names):
+        if s in seen:
+            rec = seen[s]
+            if rec.get("offtarget", 0.0) > 0.02:
+                offtarget_names.add(name)
+    # Build list of safe motif names to use in later phases
+    safe_names = [nm for nm in sorted(ctx.motifs) if nm not in offtarget_names]
+    if not safe_names:
+        safe_names = sorted(ctx.motifs)
+
+    # phase 1b: broad random sampling with safe motifs only
     init = []
-    n_init = min(32, max(16, ctx.budget // 4))
+    n_init = min(36, max(8, ctx.budget // 4))
     for i in range(n_init):
         gc = 0.40 + 0.10 * rng.random()
         s = dna.random_seq(n, rng, gc=gc)
-        # Insert 1-2 preferred motifs
-        for _ in range(rng.randrange(1, 3)):
-            name = rng.choice(preferred_motifs)
+        for _ in range(rng.randrange(0, 3)):
+            name = rng.choice(safe_names)
             m = ctx.motifs[name]
             pos = rng.randrange(0, n - m["length"])
             s = dna.insert_motif(s, m["consensus"], pos)
         init.append(s)
-    scored = consider(init)
+    consider(init)
 
-    # phase 2: local search around the current elites
+    # phase 2: local search around the current elites, using only safe motifs
     while ctx.remaining > 0:
-        pool = sorted(seen.items(), key=lambda kv: -kv[1])[:8]
+        pool = sorted(seen.items(), key=lambda kv: -kv[1]["fitness"])[:8]
         if not pool:
             break
         batch = []
@@ -81,16 +77,11 @@ def solve(ctx):
         for _ in range(width):
             parent = pool[rng.randrange(len(pool))][0]
             child = dna.mutate(parent, rng, n_subs=rng.choice([1, 2, 3]))
-            if rng.random() < 0.25:
-                # Prefer motifs that showed positive gain in probing
-                candidates = [m_name for m_name, gain in motif_scores.items() if gain > 0]
-                if not candidates:
-                    candidates = [name for name, score in sorted(motif_scores.items(), key=lambda x: -x[1])[:2]]
-                if candidates:
-                    name = rng.choice(candidates)
-                    m = ctx.motifs[name]
-                    pos = rng.randrange(0, n - m["length"])
-                    child = dna.insert_motif(child, m["consensus"], pos)
+            if rng.random() < 0.30:
+                name = rng.choice(safe_names)
+                m = ctx.motifs[name]
+                pos = rng.randrange(0, n - m["length"])
+                child = dna.insert_motif(child, m["consensus"], pos)
             child = dna.repair_gc(child, 0.45, rng, tolerance=0.03)
             batch.append(child)
         if not consider(batch):

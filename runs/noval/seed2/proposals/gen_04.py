@@ -28,19 +28,59 @@ def solve(ctx):
                 best_fit, best_seq = rec["fitness"], s
         return [(s, rec) for s, rec in zip(fresh, out)]
 
-    # phase 1: broad random sampling with varied GC and 0-2 random motifs
-    init = []
-    n_init = min(48, max(8, ctx.budget // 3))
-    for i in range(n_init):
-        gc = 0.40 + 0.10 * rng.random()
-        s = dna.random_seq(n, rng, gc=gc)
-        for _ in range(rng.randrange(0, 3)):
-            name = rng.choice(sorted(ctx.motifs))
+    # Phase 1: Probe each motif individually on a clean GC-controlled backbone
+    # to identify the 4 target motifs that the hidden grammar rewards.
+    backbone = dna.random_seq(n, rng, gc=0.45)
+    motif_scores = {}
+    probe_seqs = []
+    for name, m in ctx.motifs.items():
+        seq = backbone[:]
+        pos = n // 2 - m["length"] // 2
+        seq = dna.insert_motif(seq, m["consensus"], pos)
+        probe_seqs.append(seq)
+        motif_scores[name] = 0.0
+
+    if ctx.remaining >= len(probe_seqs):
+        consider(probe_seqs)
+        fresh_scores = {}
+        for name, seq in zip(ctx.motifs.keys(), probe_seqs):
+            if seq in seen:
+                fresh_scores[name] = seen[seq]
+            else:
+                fresh_scores[name] = -1.0
+        ranked_motifs = sorted(fresh_scores.items(), key=lambda x: -x[1])[:4]
+        target_names = [name for name, _ in ranked_motifs]
+    else:
+        target_names = sorted(ctx.motifs.keys())[:4]
+    
+    # Phase 2: Construct candidate sequences with the top 4 motifs in a fixed
+    # order and 8 bp gaps (within the preferred 4-17 range).
+    candidate_seqs = []
+    if target_names:
+        # Generate a base sequence with GC 0.45
+        base = dna.random_seq(n, rng, gc=0.45)
+        for i, name in enumerate(target_names):
             m = ctx.motifs[name]
-            pos = rng.randrange(0, n - m["length"])
-            s = dna.insert_motif(s, m["consensus"], pos)
-        init.append(s)
-    scored = consider(init)
+            pos = n // 4 + i * 12
+            if pos + m["length"] <= n:
+                base = dna.insert_motif(base, m["consensus"], pos)
+        candidate_seqs.append(base)
+        
+        # Add a few variants with different spacings (6, 10, 14)
+        for gap in [6, 10, 14]:
+            variant = dna.random_seq(n, rng, gc=0.45)
+            current_pos = n // 4
+            for i, name in enumerate(target_names):
+                m = ctx.motifs[name]
+                pos = current_pos
+                if pos + m["length"] <= n:
+                    variant = dna.insert_motif(variant, m["consensus"], pos)
+                    current_pos = pos + m["length"] + gap
+            candidate_seqs.append(variant)
+
+    # Evaluate candidates
+    if candidate_seqs:
+        consider(candidate_seqs)
 
     # phase 2: local search around the current elites
     while ctx.remaining > 0:
@@ -52,16 +92,12 @@ def solve(ctx):
         for _ in range(width):
             parent = pool[rng.randrange(len(pool))][0]
             child = dna.mutate(parent, rng, n_subs=rng.choice([1, 2, 3]))
-            # Only insert motifs if they likely improve target score without adding off-target
-            if rng.random() < 0.15:
+            if rng.random() < 0.25:
                 name = rng.choice(sorted(ctx.motifs))
                 m = ctx.motifs[name]
                 pos = rng.randrange(0, n - m["length"])
-                candidate = dna.insert_motif(child, m["consensus"], pos)
-                # Quick GC check before committing
-                if abs(dna.gc_content(candidate) - 0.45) < 0.1:
-                    child = candidate
-            child = dna.repair_gc(child, 0.45, rng, tolerance=0.02)
+                child = dna.insert_motif(child, m["consensus"], pos)
+            child = dna.repair_gc(child, 0.45, rng, tolerance=0.03)
             batch.append(child)
         if not consider(batch):
             break

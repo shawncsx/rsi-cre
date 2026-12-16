@@ -22,69 +22,82 @@ def solve(ctx):
         if not fresh:
             return []
         out = ctx.evaluate(fresh)
-        for s, rec in zip(fresh, out):
-            seen[s] = rec["fitness"]
-            if rec["fitness"] > best_fit:
-                best_fit, best_seq = rec["fitness"], s
-        return [(s, rec) for s, rec in zip(fresh, out)]
+        for s, fit in zip(fresh, out):
+            seen[s] = fit
+            if fit > best_fit:
+                best_fit, best_seq = fit, s
+        return [(s, fit) for s, fit in zip(fresh, out)]
 
-    # phase 1: probe each motif in isolation to rank them by target fitness
-    probe_results = []
-    top_motifs = []
-    probe_budget = ctx.budget // 3
-    
-    # Create a clean base sequence for consistent motif testing
-    base_probe = dna.random_seq(n, rng, gc=0.5)
-    base_probe = dna.repair_gc(base_probe, 0.45, rng, tolerance=0.03)
-    consider([base_probe])
-    
-    # Test each motif individually
+    # phase 1: probe individual motifs to classify target vs off-target
+    motif_scores = {name: {"target": 0.0, "offtarget": 0.0} for name in ctx.motifs}
+    probe_batch = []
     for name in ctx.motifs:
-        if ctx.remaining < probe_budget // 2:
-            break
         m = ctx.motifs[name]
+        # Create a sequence with only this motif
+        s = dna.random_seq(n, rng, gc=0.45)
         pos = n // 2 - m["length"] // 2
-        probe_seq = dna.insert_motif(base_probe, m["consensus"], pos)
-        probe_seq = dna.repair_gc(probe_seq, 0.45, rng, tolerance=0.03)
-        res = consider([probe_seq])
-        if res:
-            probe_results.append((name, res[0][1]["fitness"], res[0][1]["target"]))
-    
-    # Select top 3 motifs by target fitness
-    probe_results.sort(key=lambda x: -x[1])
-    top_motifs = [name for name, _, _ in probe_results[:3]]
+        s = dna.insert_motif(s, m["consensus"], pos)
+        probe_batch.append(s)
+        
+    recs = []
+    if probe_batch and ctx.remaining >= len(probe_batch):
+        recs = consider(probe_batch) or []
 
-    # phase 2: local search with motif-aware mutations
+    # Phase 1.5: Infer motif roles from probe_batch
+    inferred_target_motifs = []
+    if probe_batch and recs:
+        # Map probe sequences to motifs by matching consensus substrings
+        for s, fit in zip(probe_batch, recs):
+            # Find which motif was inserted into s by checking consensus presence
+            inserted_name = None
+            for name, m in ctx.motifs.items():
+                if m["consensus"] in s:
+                    inserted_name = name
+                    break
+            if inserted_name and fit > 0.4:
+                inferred_target_motifs.append(inserted_name)
+                
+    # If no strong inference, fallback to random selection
+    if not inferred_target_motifs:
+        inferred_target_motifs = list(ctx.motifs.keys())
+
+    # Phase 2: Local search biased toward inferred targets
     while ctx.remaining > 0:
         pool = sorted(seen.items(), key=lambda kv: -kv[1])[:8]
         if not pool:
             break
         batch = []
-        width = min(ctx.remaining, 16)
+        width = min(ctx.remaining, 8)
         for _ in range(width):
             parent = pool[rng.randrange(len(pool))][0]
             child = dna.mutate(parent, rng, n_subs=rng.choice([1, 2, 3]))
-            if rng.random() < 0.5 and top_motifs:
-                name = rng.choice(top_motifs)
+            # Insert only inferred target motifs to maximize target channel
+            if inferred_target_motifs and rng.random() < 0.6:
+                name = rng.choice(inferred_target_motifs)
                 m = ctx.motifs[name]
-                # Find low off-target sites for this motif to prefer
-                sites = dna.find_sites(child, m["pwm"], 0.7)
-                if sites:
-                    # Pick a site with lower surrounding off-target density
-                    pos = sites[rng.randrange(len(sites))][0]
-                else:
-                    pos = rng.randrange(0, n - m["length"])
+                pos = rng.randrange(0, n - m["length"])
                 child = dna.insert_motif(child, m["consensus"], pos)
             child = dna.repair_gc(child, 0.45, rng, tolerance=0.03)
             batch.append(child)
-        results = consider(batch)
-        # Filter pool to keep only low off-target candidates for next iteration
-        if results:
-            pool = [(s, f) for s, f in seen.items() if f > 0.3][:8]
-            pool = sorted(pool, key=lambda kv: -kv[1])
-        if not results:
+        if not consider(batch):
             break
-        # filter out high off-target candidates from future pool emphasis if needed
+        # stop if we've spent all budget
+        if ctx.remaining <= 0:
+            break
+            child = dna.mutate(parent, rng, n_subs=rng.choice([1, 2, 3]))
+            # Insert only inferred target motifs to maximize target channel
+            if inferred_target_motifs and rng.random() < 0.6:
+                name = rng.choice(inferred_target_motifs)
+                m = ctx.motifs[name]
+                pos = rng.randrange(0, n - m["length"])
+                child = dna.insert_motif(child, m["consensus"], pos)
+            child = dna.repair_gc(child, 0.45, rng, tolerance=0.03)
+            batch.append(child)
+        if not consider(batch):
+            break
+        # stop if we've spent all budget
+        if ctx.remaining <= 0:
+            break
 
     ctx.log("seed harness best=%.3f after %d evals" % (best_fit, ctx.spent))
     return best_seq

@@ -28,53 +28,98 @@ def solve(ctx):
                 best_fit, best_seq = rec["fitness"], s
         return [(s, rec) for s, rec in zip(fresh, out)]
 
-    # Phase 0: probe each motif individually to rank them by score
-    motif_names = sorted(ctx.motifs)
-    if ctx.remaining >= len(motif_names):
-        probe_seqs = []
-        for name in motif_names:
-            m = ctx.motifs[name]
-            base = dna.random_seq(n, rng, gc=0.45)
-            pos = n // 2 - m["length"] // 2
-            probe_seq = dna.insert_motif(base, m["consensus"], pos)
-            probe_seqs.append(probe_seq)
-        probe_results = consider(probe_seqs)
-        # Rank motifs by average fitness of their probes
-        motif_scores = {name: 0.0 for name in motif_names}
-        motif_counts = {name: 0 for name in motif_names}
-        for s, rec in probe_results:
-            for name in motif_names:
-                # A simple heuristic: if the probe seq contains this motif, attribute its score
-                # In practice, we just take the mean score of probes where we inserted this specific motif
-                if ctx.motifs[name]["consensus"] in s:
-                    motif_scores[name] += rec["fitness"]
-                    motif_counts[name] += 1
-        for name in motif_names:
-            if motif_counts[name] > 0:
-                motif_scores[name] /= motif_counts[name]
-        
-        # Keep the top 3 motifs for preferential use, fall back to all if fewer
-        top_motifs = sorted(motif_names, key=lambda x: motif_scores[x], reverse=True)[:3]
-    else:
-        top_motifs = motif_names
+    # phase 1: probe each motif alone to rank by target gain and off-target cost
+    probe_seqs = []
+    for name in sorted(ctx.motifs):
+        m = ctx.motifs[name]
+        base = dna.random_seq(n, rng, gc=0.45)
+        pos = rng.randrange(0, n - m["length"])
+        probe_seqs.append(dna.insert_motif(base, m["consensus"], pos))
+    probe_out = ctx.evaluate(probe_seqs)
+    motif_target = {}
+    motif_off = {}
+    for name, rec in zip(sorted(ctx.motifs), probe_out):
+        motif_target[name] = rec["target"]
+        motif_off[name] = rec["offtarget"]
 
-    # phase 1: broad random sampling with varied GC and preferential top motifs
-    init = []
-    n_init = min(32, max(8, ctx.budget // 4))
-    for i in range(n_init):
-        gc = 0.40 + 0.10 * rng.random()
-        s = dna.random_seq(n, rng, gc=gc)
-        for _ in range(rng.randrange(1, 3)):
-            # Use top motifs with higher probability
-            if rng.random() < 0.7 and top_motifs:
-                name = rng.choice(top_motifs)
+    # rank motifs: prefer high target and low off-target
+    # filter out motifs with significant off-target signal
+    valid_cands = [nm for nm in motif_target if motif_off[nm] < 0.05]
+    if len(valid_cands) < 4:
+        valid_cands = sorted(motif_target, key=lambda nm: motif_off[nm])[:8]
+    ranked = sorted(valid_cands, key=lambda nm: (-motif_target[nm], motif_off[nm]))
+    target_cands = ranked[:6]
+
+    # phase 2a: probe pairs of top target motifs to infer order and gap
+    # Use remaining top 4 candidates from ranked list
+    top4 = ranked[:4]
+    pair_scores = {}
+    pair_budget = min(24, ctx.remaining)
+    if pair_budget > 0:
+        probe_pairs = []
+        probe_pairs_seqs = []
+        for i in range(4):
+            for j in range(4):
+                if i == j:
+                    continue
+                # probe with motif_i at pos 50, motif_j at pos 50+gap+length_i
+                # gap sampled from [4,8,12,16]
+                gap = [4,8,12,16][rng.randrange(4)]
+                m_i = ctx.motifs[top4[i]]
+                m_j = ctx.motifs[top4[j]]
+                base = dna.random_seq(n, rng, gc=0.45)
+                pos_i = 50
+                pos_j = pos_i + m_i["length"] + gap
+                pos_j = max(0, min(n - m_j["length"], pos_j))
+                s = dna.insert_motif(base, m_i["consensus"], pos_i)
+                s = dna.insert_motif(s, m_j["consensus"], pos_j)
+                probe_pairs_seqs.append((top4[i], top4[j], gap, s))
+        # evaluate a subset if budget allows
+        n_pairs = min(len(probe_pairs_seqs), max(4, pair_budget // 2))
+        if n_pairs > 0:
+            selected = probe_pairs_seqs[:n_pairs]
+            seqs_to_eval = [x[3] for x in selected]
+            if len(seqs_to_eval) > 0 and ctx.remaining >= len(seqs_to_eval):
+                out = ctx.evaluate(seqs_to_eval)
+                for (mi, mj, gap, s), rec in zip(selected, out):
+                    key = (mi, mj)
+                    if key not in pair_scores:
+                        pair_scores[key] = []
+                    pair_scores[key].append((gap, rec["target"]))
+        # infer order: for each candidate pair, check if one direction yields higher target
+        # simple heuristic: if for pair (A,B) target is higher on average when A before B, prefer that order
+        order_pref = {}
+        for (mi, mj) in pair_scores:
+            # also check reverse pair (mj, mi)
+            rev_key = (mj, mi)
+            score_mi_mj = sum(g[1] for g in pair_scores[mi, mj]) / len(pair_scores[mi, mj])
+            score_mj_mi = sum(g[1] for g in pair_scores[rev_key]) / len(pair_scores[rev_key]) if rev_key in pair_scores else 0.0
+            if score_mi_mj > score_mj_mi:
+                order_pref[(mi, mj)] = 1  # mi before mj
             else:
-                name = rng.choice(motif_names)
-            m = ctx.motifs[name]
-            pos = rng.randrange(0, n - m["length"])
+                order_pref[(mi, mj)] = -1  # mj before mi
+    else:
+        order_pref = {}
+        
+    # now build init sequences using inferred order
+    init = []
+    base_seq = dna.random_seq(n, rng, gc=0.45)
+    n_init = min(24, max(8, ctx.budget // 4))
+    for i in range(n_init):
+        s = dna.random_seq(n, rng, gc=0.45)
+        # pick 4 distinct motifs from top candidates
+        picks = rng.sample(target_cands, min(4, len(target_cands)))
+        start = rng.randrange(0, max(1, n - 100))
+        for j, nm in enumerate(picks):
+            m = ctx.motifs[nm]
+            gap = rng.choice([4, 8, 12, 16, 17])
+            pos = start + j * (m["length"] + gap)
+            pos = max(0, min(n - m["length"], pos))
             s = dna.insert_motif(s, m["consensus"], pos)
+            start = pos + m["length"] + gap
+        s = dna.repair_gc(s, 0.45, rng, tolerance=0.03)
         init.append(s)
-    scored = consider(init)
+    consider(init)
 
     # phase 2: local search around the current elites
     while ctx.remaining > 0:
@@ -86,13 +131,12 @@ def solve(ctx):
         for _ in range(width):
             parent = pool[rng.randrange(len(pool))][0]
             child = dna.mutate(parent, rng, n_subs=rng.choice([1, 2, 3]))
-            if rng.random() < 0.5 and top_motifs:
-                name = rng.choice(top_motifs)
+            if rng.random() < 0.25 and target_cands:
+                name = rng.choice(target_cands)
                 m = ctx.motifs[name]
-                pos = max(0, min(n - m["length"], n // 4 + rng.randrange(-10, 10)))
+                pos = rng.randrange(0, n - m["length"])
                 child = dna.insert_motif(child, m["consensus"], pos)
-            if ctx.remaining > 4:
-                child = dna.repair_gc(child, 0.45, rng, tolerance=0.02)
+            child = dna.repair_gc(child, 0.45, rng, tolerance=0.03)
             batch.append(child)
         if not consider(batch):
             break

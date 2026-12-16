@@ -30,11 +30,11 @@ def solve(ctx):
 
     # phase 1: broad random sampling with varied GC and 0-2 random motifs
     init = []
-    n_init = min(48, max(8, ctx.budget // 3))
+    n_init = min(64, max(8, ctx.budget // 2))
     for i in range(n_init):
         gc = 0.40 + 0.10 * rng.random()
         s = dna.random_seq(n, rng, gc=gc)
-        for _ in range(rng.randrange(0, 2)):
+        for _ in range(rng.randrange(0, 3)):
             name = rng.choice(sorted(ctx.motifs))
             m = ctx.motifs[name]
             pos = rng.randrange(0, n - m["length"])

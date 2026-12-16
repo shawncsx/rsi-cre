@@ -12,7 +12,7 @@ import dna
 
 def solve(ctx):
     n = ctx.length
-    rng = __import__('random').Random(42)
+    rng = ctx.rng
     best_seq, best_fit = "", -1.0
     seen = {}
 
@@ -30,7 +30,7 @@ def solve(ctx):
 
     # phase 1: broad random sampling with varied GC and 0-2 random motifs
     init = []
-    n_init = min(48, max(8, ctx.budget // 3))
+    n_init = min(32, max(8, ctx.budget // 4))
     for i in range(n_init):
         gc = 0.40 + 0.10 * rng.random()
         s = dna.random_seq(n, rng, gc=gc)
@@ -44,20 +44,20 @@ def solve(ctx):
 
     # phase 2: local search around the current elites
     while ctx.remaining > 0:
-        pool = sorted(seen.items(), key=lambda kv: -kv[1])[:12]
+        pool = sorted(seen.items(), key=lambda kv: -kv[1])[:8]
         if not pool:
             break
         batch = []
         width = min(ctx.remaining, 24)
         for _ in range(width):
             parent = pool[rng.randrange(len(pool))][0]
-            child = dna.mutate(parent, rng, n_subs=rng.choice([1, 2, 3]))
+            child = dna.mutate(parent, rng, n_subs=rng.choice([1, 2, 4]))
             if rng.random() < 0.40:
                 name = rng.choice(sorted(ctx.motifs))
                 m = ctx.motifs[name]
                 pos = rng.randrange(0, n - m["length"])
                 child = dna.insert_motif(child, m["consensus"], pos)
-            child = dna.repair_gc(child, 0.45, rng, tolerance=0.03)
+            child = dna.repair_gc(child, 0.50, rng, tolerance=0.02)
             batch.append(child)
         if not consider(batch):
             break

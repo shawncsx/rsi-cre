@@ -28,17 +28,45 @@ def solve(ctx):
                 best_fit, best_seq = rec["fitness"], s
         return [(s, rec) for s, rec in zip(fresh, out)]
 
-    # phase 1: broad random sampling with varied GC and 0-2 random motifs
+    # Phase 1: Identify target and off-target motifs via channel probing
+    n_probe = min(12, max(4, ctx.budget // 10))
+    target_probs = {name: 0.0 for name in ctx.motifs}
+    offtarget_probs = {name: 0.0 for name in ctx.motifs}
+    
+    probe_seqs = []
+    for name in ctx.motifs:
+        s = dna.random_seq(n, rng, gc=0.45)
+        m = ctx.motifs[name]
+        # Insert motif in the middle
+        pos = (n - m["length"]) // 2
+        s = dna.insert_motif(s, m["consensus"], pos)
+        probe_seqs.append((name, s))
+        
+    # Evaluate probes (if budget allows)
+    if len(probe_seqs) > 0 and ctx.remaining >= len(probe_seqs):
+        scores = ctx.evaluate([s for _, s in probe_seqs])
+        for (name, _), rec in zip(probe_seqs, scores):
+            target_probs[name] = rec.get('target', 0.0)
+            offtarget_probs[name] = rec.get('offtarget', 0.0)
+            
+    top_targets = sorted(target_probs, key=lambda x: target_probs[x], reverse=True)[:4]
+    forbidden = [name for name in ctx.motifs if offtarget_probs.get(name, 0) > 0.1 and name not in top_targets]
+    
     init = []
-    n_init = min(24, max(8, ctx.budget // 8))
+    n_init = min(24, max(6, ctx.budget // 5))
     for i in range(n_init):
-        gc = 0.40 + 0.10 * rng.random()
+        gc = 0.42 + 0.06 * rng.random()
         s = dna.random_seq(n, rng, gc=gc)
-        for _ in range(rng.randrange(0, 3)):
-            name = rng.choice(sorted(ctx.motifs))
-            m = ctx.motifs[name]
-            pos = rng.randrange(0, n - m["length"])
-            s = dna.insert_motif(s, m["consensus"], pos)
+        
+        if top_targets:
+            # Place targets in the order they appear in the list (assuming sorted index approximates target rank)
+            # Distribute them evenly across the sequence to avoid clustering penalties
+            base_positions = [int((i + 1) * (n / (len(top_targets) + 1))) for i in range(len(top_targets))]
+            for rank, name in enumerate(top_targets):
+                m = ctx.motifs[name]
+                pos = base_positions[rank]
+                s = dna.insert_motif(s, m["consensus"], pos)
+        
         init.append(s)
     scored = consider(init)
 
@@ -52,13 +80,11 @@ def solve(ctx):
         for _ in range(width):
             parent = pool[rng.randrange(len(pool))][0]
             child = dna.mutate(parent, rng, n_subs=rng.choice([1, 2, 3]))
-            if rng.random() < 0.2:
-                n_ins = rng.randrange(1, min(2, len(ctx.motifs)) + 1)
-                chosen = rng.sample(sorted(ctx.motifs), min(n_ins, len(ctx.motifs)))
-                for mname in chosen:
-                    mm = ctx.motifs[mname]
-                    pos = rng.randrange(0, max(1, n - mm["length"]))
-                    child = dna.insert_motif(child, mm["consensus"], pos)
+            if rng.random() < 0.25:
+                name = rng.choice(sorted(ctx.motifs))
+                m = ctx.motifs[name]
+                pos = rng.randrange(0, n - m["length"])
+                child = dna.insert_motif(child, m["consensus"], pos)
             child = dna.repair_gc(child, 0.45, rng, tolerance=0.03)
             batch.append(child)
         if not consider(batch):

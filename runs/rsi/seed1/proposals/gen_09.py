@@ -28,71 +28,76 @@ def solve(ctx):
                 best_fit, best_seq = rec["fitness"], s
         return [(s, rec) for s, rec in zip(fresh, out)]
 
-    # phase 1: probe individual motifs to infer which ones the assay rewards
-    init = []
-    base_gc = 0.45
-    base = dna.random_seq(n, rng, gc=base_gc)
-    motif_fits = {}
+    # phase 1: probe each motif individually to infer target vs off-target
+    probes = []
+    base = dna.random_seq(n, rng, gc=0.45)
     for name in sorted(ctx.motifs):
         m = ctx.motifs[name]
         s = dna.insert_motif(base, m["consensus"], n // 2)
-        s = dna.repair_gc(s, base_gc, rng, tolerance=0.03)
-        init.append(s)
-        motif_fits[name] = s
-    scored = consider(init)
-    # rank motifs by net reward: fitness minus off-target penalty
-    motif_reward = {}
-    for name, seq in motif_fits.items():
-        rec = seen.get(seq)
-        if rec:
-            # consider the raw evaluation dict to get offtarget
-            # find the corresponding rec from scored list
-            pass
-    # Build reward from scored results
-    motif_reward = {}
-    for s, rec in scored:
-        for name, mseq in motif_fits.items():
-            if s == mseq:
-                # net = fitness - offtarget (penalty already folded in?)
-                # use fitness - offtarget to penalize off-target
-                motif_reward[name] = rec["fitness"] - rec["offtarget"]
-                break
-    # sort by reward, drop motifs that hurt (negative reward)
-    top_motifs = sorted(motif_fits.keys(), key=lambda k: -motif_reward.get(k, -999.0))
-    # keep only motifs with non-negative reward for insertion during local search
-    useful_motifs = [m for m in top_motifs if motif_reward.get(m, -999.0) >= 0]
-    if not useful_motifs:
-        useful_motifs = top_motifs[:1]
-    total_weight = float(len(useful_motifs))
+        probes.append(s)
+    scored = consider(probes)
     
-    def pick_motif_weighted():
-        if not useful_motifs:
-            return top_motifs[0]
-        # uniform over useful motifs only
-        return useful_motifs[rng.randrange(len(useful_motifs))]
-
-    # phase 2: local search around the current elites
-    while ctx.remaining > 0:
-        pool = sorted(seen.items(), key=lambda kv: -kv[1])[:8]
-        if not pool:
-            break
+    # rank motifs by target score - offtarget score
+    motif_scores = {}
+    for i, name in enumerate(sorted(ctx.motifs)):
+        rec = scored[i][1]
+        motif_scores[name] = rec["target"] - 2.0 * rec["offtarget"]
+        
+    top_motifs = sorted(motif_scores.keys(), key=lambda x: -motif_scores[x])[:4]
+    
+    # Phase 1.5: Infer order and spacing of top motifs via pairwise probes
+    # Use the best single-motif sequence as base for pairwise combinations
+    base_seq = max(seen, key=seen.get)
+    composite_candidates = []
+    for i in range(len(top_motifs)):
+        for j in range(len(top_motifs)):
+            if i == j:
+                continue
+            name_a, name_b = top_motifs[i], top_motifs[j]
+            # Try inserting motif_a and motif_b with various gaps
+            for gap in [4, 10, 17]:
+                seq = dna.random_seq(n, rng, gc=0.45)
+                pos_a = n // 4
+                pos_b = pos_a + ctx.motifs[name_a]["length"] + gap
+                if pos_b + ctx.motifs[name_b]["length"] < n:
+                    seq = dna.insert_motif(seq, ctx.motifs[name_a]["consensus"], pos_a)
+                    seq = dna.insert_motif(seq, ctx.motifs[name_b]["consensus"], pos_b)
+                    composite_candidates.append(seq)
+    
+    # Evaluate a subset of composite candidates to find good order/spacing
+    if composite_candidates and ctx.remaining > 0:
+        subset_size = min(8, len(composite_candidates), ctx.remaining)
+        scored_composite = consider(composite_candidates[:subset_size])
+        if scored_composite:
+            best_composite = max(scored_composite, key=lambda x: x[1]["fitness"])
+            base_seq = best_composite[0]
+            # Update best if composite is better
+            if best_composite[1]["fitness"] > best_fit:
+                best_fit = best_composite[1]["fitness"]
+                best_seq = base_seq
+    
+    # Phase 2: Local search from the best base (single or composite)
+    elites = [(base_seq, best_fit)]
+    # Add top single-motif sequences
+    for s, f in sorted(seen.items(), key=lambda kv: -kv[1])[:4]:
+        if s != base_seq:
+            elites.append((s, f))
+    
+    while ctx.remaining > 0 and elites:
         batch = []
-        width = min(ctx.remaining, 16)
+        width = min(ctx.remaining, 8)
         for _ in range(width):
-            parent = pool[rng.randrange(len(pool))][0]
-            child = dna.mutate(parent, rng, n_subs=rng.choice([1, 2, 3]))
-            if rng.random() < 0.4:
-                name = pick_motif_weighted()
-                m = ctx.motifs[name]
-                # prefer positions near center for top motifs, random for others
-                if name in top_motifs[:len(top_motifs)//2 + 1]:
-                    pos = rng.randrange(n // 4, n * 3 // 4 - m["length"] + 1)
-                else:
-                    pos = rng.randrange(0, n - m["length"] + 1)
-                child = dna.insert_motif(child, m["consensus"], pos)
+            parent = elites[rng.randrange(len(elites))][0]
+            child = dna.mutate(parent, rng, n_subs=rng.choice([1, 2]))
             child = dna.repair_gc(child, 0.45, rng, tolerance=0.03)
             batch.append(child)
-        if not consider(batch):
+        scored = consider(batch)
+        if scored:
+            for s, rec in scored:
+                if rec["fitness"] > 0:
+                    elites.append((s, rec["fitness"]))
+            elites = sorted(elites, key=lambda x: -x[1])[:8]
+        if not scored:
             break
 
     ctx.log("seed harness best=%.3f after %d evals" % (best_fit, ctx.spent))

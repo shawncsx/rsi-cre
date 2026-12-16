@@ -28,19 +28,43 @@ def solve(ctx):
                 best_fit, best_seq = rec["fitness"], s
         return [(s, rec) for s, rec in zip(fresh, out)]
 
-    # phase 1: broad random sampling with varied GC and 0-2 random motifs
+    # phase 1: probe each motif alone to rank by target gain and off-target cost
+    probe_seqs = []
+    for name in sorted(ctx.motifs):
+        m = ctx.motifs[name]
+        base = dna.random_seq(n, rng, gc=0.45)
+        pos = rng.randrange(0, n - m["length"])
+        probe_seqs.append(dna.insert_motif(base, m["consensus"], pos))
+    probe_out = ctx.evaluate(probe_seqs)
+    motif_target = {}
+    motif_off = {}
+    for name, rec in zip(sorted(ctx.motifs), probe_out):
+        motif_target[name] = rec["target"]
+        motif_off[name] = rec["offtarget"]
+
+    # rank motifs: prefer high target and low off-target
+    ranked = sorted(motif_target, key=lambda nm: (-motif_target[nm], motif_off[nm]))
+    target_cands = ranked[:6]
+
+    # phase 2: build ordered candidates using 4 top motifs with gaps in [4,17]
     init = []
-    n_init = min(24, max(8, ctx.budget // 6))
+    base_seq = dna.random_seq(n, rng, gc=0.45)
+    n_init = min(24, max(8, ctx.budget // 4))
     for i in range(n_init):
-        gc = 0.40 + 0.10 * rng.random()
-        s = dna.random_seq(n, rng, gc=gc)
-        for _ in range(rng.randrange(0, 3)):
-            name = rng.choice(sorted(ctx.motifs))
-            m = ctx.motifs[name]
-            pos = rng.randrange(0, n - m["length"])
+        s = dna.random_seq(n, rng, gc=0.45)
+        # pick 4 distinct motifs from top candidates
+        picks = rng.sample(target_cands, min(4, len(target_cands)))
+        start = rng.randrange(0, max(1, n - 100))
+        for j, nm in enumerate(picks):
+            m = ctx.motifs[nm]
+            gap = rng.choice([4, 8, 12, 16, 17])
+            pos = start + j * (m["length"] + gap)
+            pos = max(0, min(n - m["length"], pos))
             s = dna.insert_motif(s, m["consensus"], pos)
+            start = pos + m["length"] + gap
+        s = dna.repair_gc(s, 0.45, rng, tolerance=0.03)
         init.append(s)
-    scored = consider(init)
+    consider(init)
 
     # phase 2: local search around the current elites
     while ctx.remaining > 0:

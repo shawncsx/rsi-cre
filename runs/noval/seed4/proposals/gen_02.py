@@ -8,6 +8,7 @@ off-target channel, which is exactly the structure the RSI loop has to discover.
 """
 
 import dna
+import itertools
 
 
 def solve(ctx):
@@ -28,64 +29,120 @@ def solve(ctx):
                 best_fit, best_seq = rec["fitness"], s
         return [(s, rec) for s, rec in zip(fresh, out)]
 
-    # phase 1: probe single motifs to infer which are rewarded
-    probe_budget = min(16, ctx.budget // 4)
-    motif_effects = {}
+    # Phase 1: Probe single motifs to infer target/off-target
     probe_seqs = []
+    probe_recs = {}
     for name in sorted(ctx.motifs):
+        if ctx.remaining <= 2:
+            break
         m = ctx.motifs[name]
-        base = dna.random_seq(n, rng, gc=0.45)
-        probe = dna.insert_motif(base, m["consensus"], n // 2)
-        probe_seqs.append(probe)
-        motif_effects[name] = 0.0
-    if probe_seqs:
-        results = consider(probe_seqs)
-        # Estimate effect as difference from baseline random sequence
-        baseline = dna.random_seq(n, rng, gc=0.45)
-        if baseline not in seen:
-            consider([baseline])
-        base_fit = seen.get(baseline, 0.0)
-        for name, seq in zip(sorted(ctx.motifs), probe_seqs):
-            if seq in seen:
-                motif_effects[name] = seen[seq] - base_fit
-    # Rank motifs by estimated positive effect
-    ranked_motifs = sorted(motif_effects.items(), key=lambda x: -x[1])
-    top_motifs = [m[0] for m in ranked_motifs if m[1] > 0][:4]
-    # Build initial sequences with learned motif order and spacing
-    init = []
-    remaining_budget = ctx.budget - len(probe_seqs) - (1 if probe_seqs else 0)
-    n_init = min(32, max(8, remaining_budget // 2))
-    for i in range(n_init):
-        gc = 0.45
-        s = dna.random_seq(n, rng, gc=gc)
-        if top_motifs:
-            pos = n // (len(top_motifs) + 1)
-            for name in top_motifs:
-                m = ctx.motifs[name]
-                s = dna.insert_motif(s, m["consensus"], pos)
-                pos += m["length"] + 10
-        init.append(s)
-    consider(init)
+        # Create a background seq with one motif instance
+        s = dna.random_seq(n, rng, gc=0.45)
+        pos = n // 2
+        s = dna.insert_motif(s, m["consensus"], pos)
+        probe_seqs.append((name, s))
+    
+    fresh_probe_seqs = [s for _, s in probe_seqs if s not in seen]
+    if probe_seqs and ctx.remaining > len(fresh_probe_seqs):
+        # Evaluate all probes in one batch
+        if fresh_probe_seqs and ctx.remaining >= len(fresh_probe_seqs):
+            out = ctx.evaluate(fresh_probe_seqs)
+            for s, rec in zip(fresh_probe_seqs, out):
+                if s in seen:
+                    continue
+                seen[s] = rec["fitness"]
+                probe_recs[name] = rec
+            
+            # Rank motifs by target channel, penalize offtarget
+            scored_names = []
+            for name in sorted(ctx.motifs):
+                if name in probe_recs:
+                    target = probe_recs[name].get("target", 0.0)
+                    offtarget = probe_recs[name].get("offtarget", 0.0)
+                    score = target - 0.5 * offtarget
+                    scored_names.append((score, name))
+            
+            scored_names.sort(key=lambda x: -x[0])
+            top_motifs = [name for _, name in scored_names[:4]]
+            
+            # Probe pairwise order and gaps to infer best arrangement
+            best_combo = None
+            best_combo_fit = -1.0
+            gaps_to_test = [4, 8, 12, 17]
+            pairs = list(itertools.permutations(top_motifs, 2))
+            for a, b in pairs:
+                for gap in gaps_to_test:
+                    if ctx.remaining <= len(pairs) * len(gaps_to_test) + 10:
+                        break
+                    s = dna.random_seq(n, rng, gc=0.45)
+                    pos_a = rng.randint(50, 100)
+                    pos_b = pos_a + len(ctx.motifs[a]["consensus"]) + gap
+                    if pos_b + len(ctx.motifs[b]["consensus"]) >= n:
+                        continue
+                    s = dna.insert_motif(s, ctx.motifs[a]["consensus"], pos_a)
+                    s = dna.insert_motif(s, ctx.motifs[b]["consensus"], pos_b)
+                    if s not in seen:
+                        out = ctx.evaluate([s])
+                        seen[s] = out[0]["fitness"]
+                        if out[0]["fitness"] > best_combo_fit:
+                            best_combo_fit = out[0]["fitness"]
+                            best_combo = (a, b, gap, pos_a)
+            
+            # Build initial sequences based on inferred combo
+            init = []
+            n_init = min(16, max(8, ctx.budget // 8))
+            for i in range(n_init):
+                s = dna.random_seq(n, rng, gc=0.45)
+                if best_combo:
+                    a, b, gap, pos_a = best_combo
+                    s = dna.insert_motif(s, ctx.motifs[a]["consensus"], pos_a)
+                    pos_b = pos_a + len(ctx.motifs[a]["consensus"]) + gap
+                    if pos_b + len(ctx.motifs[b]["consensus"]) < n:
+                        s = dna.insert_motif(s, ctx.motifs[b]["consensus"], pos_b)
+                    # Insert remaining top motifs with random spacing
+                    for name in top_motifs:
+                        if name not in (a, b):
+                            pos = rng.randint(10, n - 20)
+                            s = dna.insert_motif(s, ctx.motifs[name]["consensus"], pos)
+                else:
+                    pos = 10
+                    for name in top_motifs:
+                        if pos + len(ctx.motifs[name]["consensus"]) >= n:
+                            break
+                        s = dna.insert_motif(s, ctx.motifs[name]["consensus"], pos)
+                        gap = 4 + int(rng.random() * 14)
+                        pos += len(ctx.motifs[name]["consensus"]) + gap
+                init.append(s)
+            consider(init)
 
-    # phase 2: local search around the current elites
-    while ctx.remaining > 0:
-        pool = sorted(seen.items(), key=lambda kv: -kv[1])[:8]
-        if not pool:
-            break
-        batch = []
-        width = min(ctx.remaining, 16)
-        for _ in range(width):
-            parent = pool[rng.randrange(len(pool))][0]
-            child = dna.mutate(parent, rng, n_subs=rng.choice([1, 2, 3]))
-            if rng.random() < 0.25:
-                name = rng.choice(sorted(ctx.motifs))
-                m = ctx.motifs[name]
-                pos = rng.randrange(0, n - m["length"])
-                child = dna.insert_motif(child, m["consensus"], pos)
-            child = dna.repair_gc(child, 0.45, rng, tolerance=0.03)
-            batch.append(child)
-        if not consider(batch):
-            break
+    # Phase 2: Local search with motif-aware mutations
+    if ctx.remaining > 0:
+        # Use top_motifs if available, else fallback to all
+        if "top_motifs" in locals() and top_motifs:
+            candidate_motifs = top_motifs
+        else:
+            candidate_motifs = list(ctx.motifs.keys())
+        
+        while ctx.remaining > 0:
+            pool = sorted(seen.items(), key=lambda kv: -kv[1])[:8]
+            if not pool:
+                break
+            batch = []
+            width = min(ctx.remaining, 12)
+            for _ in range(width):
+                parent = pool[rng.randrange(len(pool))][0]
+                child = dna.mutate(parent, rng, n_subs=rng.choice([1, 2, 3]))
+                # Mutate motif positions or add/remove motifs
+                if rng.random() < 0.4 and candidate_motifs:
+                    name = rng.choice(candidate_motifs)
+                    m = ctx.motifs[name]
+                    # Try to place motif in a gap-like region
+                    pos = rng.randrange(0, max(1, n - m["length"]))
+                    child = dna.insert_motif(child, m["consensus"], pos)
+                child = dna.repair_gc(child, 0.45, rng, tolerance=0.03)
+                batch.append(child)
+            if not consider(batch):
+                break
 
     ctx.log("seed harness best=%.3f after %d evals" % (best_fit, ctx.spent))
     return best_seq

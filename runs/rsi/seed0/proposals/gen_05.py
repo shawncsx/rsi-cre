@@ -28,43 +28,52 @@ def solve(ctx):
                 best_fit, best_seq = rec["fitness"], s
         return [(s, rec) for s, rec in zip(fresh, out)]
 
-    # phase 1: probe single motifs to infer which the assay rewards
-    motif_scores = {name: [] for name in ctx.motifs}
-    probe_batch = []
-    names = sorted(ctx.motifs)
-    for name in names:
-        m = ctx.motifs[name]
+    # Phase 1: Identify target and off-target motifs via channel probing
+    n_probe = min(8, max(4, ctx.budget // 10))
+    target_probs = {name: 0.0 for name in ctx.motifs}
+    offtarget_probs = {name: 0.0 for name in ctx.motifs}
+    
+    probe_seqs = []
+    for name in ctx.motifs:
         s = dna.random_seq(n, rng, gc=0.45)
-        pos = rng.randrange(0, n - m["length"])
-        s = dna.insert_motif(s, m["consensus"], pos)
-        probe_batch.append(s)
-    # also probe a few random sequences without motifs
-    for _ in range(4):
-        probe_batch.append(dna.random_seq(n, rng, gc=0.45))
-    consider(probe_batch)
-    # record which motifs appear in the top-scoring sequences
-    top_seqs = sorted(seen.items(), key=lambda kv: -kv[1])[:5]
-    good_motifs = []
-    for seq, _ in top_seqs:
-        for name in names:
-            m = ctx.motifs[name]
-            sites = dna.find_sites(seq, m["pwm"], threshold=0.7)
-            if sites:
-                good_motifs.append(name)
-    good_motifs = list(set(good_motifs))
-    if not good_motifs:
-        good_motifs = names
-    ctx.log("good motifs: %s" % good_motifs)
+        m = ctx.motifs[name]
+        # Insert motif in the middle if possible
+        max_pos = n - m["length"]
+        if max_pos >= 0:
+            pos = max_pos // 2
+            s = dna.insert_motif(s, m["consensus"], pos)
+        probe_seqs.append((name, s))
+        
+    # Evaluate probes (if budget allows)
+    if len(probe_seqs) > 0 and ctx.remaining >= len(probe_seqs):
+        scores = ctx.evaluate([s for _, s in probe_seqs])
+        for (name, _), rec in zip(probe_seqs, scores):
+            target_probs[name] = rec.get('target', 0.0)
+            offtarget_probs[name] = rec.get('offtarget', 0.0)
+            
+    top_targets = sorted(target_probs, key=lambda x: target_probs[x], reverse=True)[:4]
+    top_offtargets = sorted(offtarget_probs, key=lambda x: offtarget_probs[x], reverse=True)[:3]
+    
     init = []
-    n_init = min(16, max(8, ctx.budget // 10))
+    n_init = min(32, max(8, ctx.budget // 4))
     for i in range(n_init):
         gc = 0.40 + 0.10 * rng.random()
         s = dna.random_seq(n, rng, gc=gc)
-        for _ in range(rng.randrange(0, 3)):
-            name = rng.choice(good_motifs)
-            m = ctx.motifs[name]
-            pos = rng.randrange(0, n - m["length"])
-            s = dna.insert_motif(s, m["consensus"], pos)
+        if top_targets:
+            # Place top target motifs in random order with spacing
+            selected = rng.sample(top_targets, min(4, len(top_targets)))
+            positions = rng.sample(range(0, n - 10), k=len(selected))
+            positions.sort()
+            for name in selected:
+                m = ctx.motifs[name]
+                # Find a valid position close to the target
+                pos = positions[selected.index(name)]
+                # Ensure it doesn't overlap previous motifs or go out of bounds
+                s = dna.insert_motif(s, m["consensus"], pos)
+            # Avoid off-target motifs
+            for off_name in top_offtargets:
+                # Ensure off-target motifs are NOT present (or penalized)
+                pass 
         init.append(s)
     scored = consider(init)
 

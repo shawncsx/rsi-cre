@@ -28,46 +28,42 @@ def solve(ctx):
                 best_fit, best_seq = rec["fitness"], s
         return [(s, rec) for s, rec in zip(fresh, out)]
 
-    # Phase 1: probe motifs individually to infer assay signal
-    # Create a base sequence and test each motif insertion
-    base_seq = dna.random_seq(n, ctx.rng, gc=0.45)
-    base_rec = ctx.evaluate([base_seq])
-    seen[base_seq] = base_rec[0]["fitness"]
-    base_fit = base_rec[0]["fitness"]
-    
-    motif_scores = {}
+    # phase 1: probe each motif in isolation to identify target candidates
+    motif_probes = []
     for name, m in ctx.motifs.items():
-        # Insert motif at a fixed position to test its effect
-        probe_pos = n // 4  # consistent position for fair comparison
-        probe_seq = dna.insert_motif(base_seq, m["consensus"], probe_pos)
-        if probe_seq not in seen:
-            probe_recs = ctx.evaluate([probe_seq])
-            seen[probe_seq] = probe_recs[0]["fitness"]
-            motif_scores[name] = probe_recs[0]["fitness"] - base_fit
+        s = dna.random_seq(n, rng, gc=0.45)
+        pos = n // 2
+        s = dna.insert_motif(s, m["consensus"], pos)
+        motif_probes.append(s)
+    probe_results = consider(motif_probes)
     
-    # Phase 2: guided local search using motif signals
-    # Prefer motifs that show positive fitness impact
-    if motif_scores:
-        preferred_motifs = [name for name, score in motif_scores.items() if score > 0]
-        if not preferred_motifs:
-            # Fall back to top 3 motifs by score
-            top_motifs = sorted(motif_scores.items(), key=lambda x: -x[1])[:3]
-            preferred_motifs = [name for name, _ in top_motifs]
-    else:
-        preferred_motifs = list(ctx.motifs.keys())[:2]
+    # rank motifs by target channel score
+    motif_scores = []
+    for s, rec in zip(motif_probes, probe_results):
+        for name, m in ctx.motifs.items():
+            if name in s:
+                motif_scores.append((name, rec["target"], rec["offtarget"], rec["penalty"]))
+                break
     
-    # Generate initial candidates using preferred motifs
+    # identify top 4-5 target candidates with low off-target
+    target_candidates = [ms[0] for ms in sorted(motif_scores, key=lambda x: (-x[1], x[2]))[:5] if ms[1] > 0.1]
+    
+    # phase 2: insert target candidates in order with preferred gaps
     init = []
-    n_init = min(32, max(16, ctx.budget // 4))
+    n_init = min(32, max(8, ctx.budget // 4))
     for i in range(n_init):
-        gc = 0.40 + 0.10 * rng.random()
-        s = dna.random_seq(n, rng, gc=gc)
-        # Insert 1-2 preferred motifs
-        for _ in range(rng.randrange(1, 3)):
-            name = rng.choice(preferred_motifs)
-            m = ctx.motifs[name]
-            pos = rng.randrange(0, n - m["length"])
-            s = dna.insert_motif(s, m["consensus"], pos)
+        s = dna.random_seq(n, rng, gc=0.45)
+        if target_candidates:
+            # insert in random order but with gap constraints
+            positions = []
+            start_pos = n // 4
+            for j, name in enumerate(target_candidates[:4]):
+                m = ctx.motifs[name]
+                gap = 4 + rng.randrange(0, 14)  # 4-17 bp gaps
+                pos = start_pos + j * (gap + m["length"])
+                if pos + m["length"] <= n:
+                    s = dna.insert_motif(s, m["consensus"], pos)
+                    positions.append(pos)
         init.append(s)
     scored = consider(init)
 

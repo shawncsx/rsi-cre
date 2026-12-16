@@ -1,0 +1,190 @@
+{
+  "condition": "rsi",
+  "generations": 15,
+  "seed_val": 0.45954930965850843,
+  "best_val": 0.5765862561711869,
+  "best_gen": 14,
+  "best_node": 14,
+  "test_best": 0.4999474027995065,
+  "test_seed": 0.43067416460525404,
+  "probe32_best": 0.20781826980764356,
+  "probe32_seed": 0.22400907308193452,
+  "n_accepted": 3,
+  "n_failed": 0,
+  "margin": 0.015,
+  "loc_best": 98,
+  "test_detail": {
+    "mean": 0.4999474027995065,
+    "success_rate": 0.75,
+    "target": 0.4999474027995065,
+    "offtarget": 0.0,
+    "penalty": 0.0,
+    "n_eval": 128.0,
+    "seconds": 1.09102201461792,
+    "episodes": [
+      {
+        "env_id": 6,
+        "seed": 6000,
+        "fitness": 0.0,
+        "target": 0.0,
+        "offtarget": 0.0,
+        "penalty": 1.0,
+        "n_eval": 117,
+        "ok": false,
+        "error": "Traceback (most recent call last):\n  File \"D:\\shawn\\git\\RSI\\rsi-cre\\rsicre\\_child.py\", line 143, in main\n    best = solve(ctx)\n  File \"<policy>\", line 94, in solve\n  File \"<policy>\", line 24, in consider\nRuntimeError: budget exceeded: asked 12, remaining 11\n",
+        "violations": [],
+        "best_seq": "",
+        "seconds": 0.26747798919677734
+      },
+      {
+        "env_id": 7,
+        "seed": 7001,
+        "fitness": 0.40070537733736294,
+        "target": 0.40070537733736294,
+        "offtarget": 0.0,
+        "penalty": 0.0,
+        "n_eval": 128,
+        "ok": true,
+        "error": "",
+        "violations": [],
+        "best_seq": "TCAACACCTGGTACCGAAAATAATGGAAGTAATTTCCCATTGATCATTTCCGGGCAACGAAATAGTCGGCCGCATGGTGGAAGCCCCCGGAAGTTTTTCCGGGAGGGATACCTCCCGTGCGGCAGATGTGTGACTAATGATCATGGTATGCGTACGAAAGACAATAGAATATGTCTTGCAATCGATAATTCATAACTCCA",
+        "seconds": 0.27845001220703125
+      },
+      {
+        "env_id": 8,
+        "seed": 8002,
+        "fitness": 0.5228051831394676,
+        "target": 0.5228051831394676,
+        "offtarget": 0.0,
+        "penalty": 0.0,
+        "n_eval": 128,
+        "ok": true,
+        "error": "",
+        "violations": [],
+        "best_seq": "ACAAGGGGCAATTTATAATGTAGAAGAACTTACATTGGTACAAACTCGCTCGCTGTTGCGCTAGAGTGACTCTCTCTTGTACTATTCTATATGCATTCCAATGTGTCAACGAACTTCAAACCGACATAATCCCGGGTCGAATTTAGCGACTTGGGAGGGTGCAGGCGGCTTTGATACAAATTCGAGGTTCACGTGCGGAC",
+        "seconds": 0.26975083351135254
+      },
+      {
+        "env_id": 9,
+        "seed": 9003,
+        "fitness": 0.576331647921689,
+        "target": 0.576331647921689,
+        "offtarget": 0.0,
+        "penalty": 0.0,
+        "n_eval": 128,
+        "ok": true,
+        "error": "",
+        "violations": [],
+        "best_seq": "TATTAATTGCGCAAATCTCTCCTCTTGTGTCCTGTGATAAAATACGAGTAAAATCCAAGATGATTATGAGATTAGACCAGGCGTTGAAGTATAGCGCCCGCTAATACCTCTGTGAGATACACAGCTGATATCGAGATGCTGGGGAGGGGGCTCTGGTAGTGGACTTAATTGGTAACCATTCACGTTCTGGGCGATAGTAC",
+        "seconds": 0.2753431797027588
+      }
+    ],
+    "violations": [],
+    "errors": [
+      "Traceback (most recent call last):\n  File \"D:\\shawn\\git\\RSI\\rsi-cre\\rsicre\\_child.py\", line 143, in main\n    best = solve(ctx)\n  File \"<policy>\", line 94, in solve\n  File \"<policy>\", line 24, in consider\nRuntimeError: budget exceeded: asked 12, remaining 11\n"
+    ]
+  },
+  "probe_detail": {
+    "mean": 0.20781826980764356,
+    "success_rate": 1.0,
+    "target": 0.23357869085294364,
+    "offtarget": 0.30628270075671465,
+    "penalty": 0.0,
+    "n_eval": 32.0,
+    "seconds": 0.7816817760467529,
+    "episodes": [
+      {
+        "env_id": 6,
+        "seed": 6000,
+        "fitness": 0.10575923387410824,
+        "target": 0.13889435689623023,
+        "offtarget": 0.47854912997867594,
+        "penalty": 0.0,
+        "n_eval": 32,
+        "ok": true,
+        "error": "",
+        "violations": [],
+        "best_seq": "CGTAAACTAATCTTTTAACGTAAATGAGTACTATACGAGCTGTTTAGTCGTTAATAAATTCTGGCGACAATAAATCTTTGCCTGATAATTAAATATGCGCAGTTCCGGATCTCGCGGAATCTGGCAGTACCAAATTTCTTAATACGATTTGGTTGAGTTCTGTTGCGGAATGACGGTTCCAAGGAATGTATTCCCCCGTG",
+        "seconds": 0.19561219215393066
+      },
+      {
+        "env_id": 7,
+        "seed": 7001,
+        "fitness": 0.398063726780929,
+        "target": 0.398063726780929,
+        "offtarget": 0.0,
+        "penalty": 0.0,
+        "n_eval": 32,
+        "ok": true,
+        "error": "",
+        "violations": [],
+        "best_seq": "AGCGGAATGGCAAAAGCTAGCGTAACGACTGGTATGCAGACTTCCACTCGTTGGTGACGATGTCGGACTGTCAAGCTGCGGGGATCGACAGACTCTATTCAACAAAGGTTGCACTTAACTGACAAATGGATATTTTCTAGAAATCCTGGTGTTCGTTTCTTGAATCGGTAAGCCATTTATCCGAAGTTCGTTGTACGTGG",
+        "seconds": 0.19460773468017578
+      },
+      {
+        "env_id": 8,
+        "seed": 8002,
+        "fitness": 0.10257920849575636,
+        "target": 0.14261908398831483,
+        "offtarget": 0.530210644461842,
+        "penalty": 0.0,
+        "n_eval": 32,
+        "ok": true,
+        "error": "",
+        "violations": [],
+        "best_seq": "GGCGCAAACAACAAAGAAACTACCGACTGGATAGATAAATAAGGAAGGTTGATAGGCCTTACTAGTTTCCACACACCACCTACGTTATAAAGCTCACGGGACCCACTTTTCAGTTATACTCTAGTATTTATCGAAAAAAGCCGTGGTTCTATGCGCTGTTTATTCCACATCGCAGATCTTTAGAAGTCCTATTCAGTCAC",
+        "seconds": 0.1970515251159668
+      },
+      {
+        "env_id": 9,
+        "seed": 9003,
+        "fitness": 0.22487091007978063,
+        "target": 0.2547375957463005,
+        "offtarget": 0.21637102858634072,
+        "penalty": 0.0,
+        "n_eval": 32,
+        "ok": true,
+        "error": "",
+        "violations": [],
+        "best_seq": "GGGTTCCGAACTATGGTTGGTAAGAAGCGGCATGAAGTCCGTATATCCGCTTGATGCTAGTGCTCGATGAAAATATATATGATATGATGCGTTATTCATACAGCTGAACGAAGTGCTGCGTGGAGGGGTGATGTGCATAATTATGTATCCATACTGCTGGCGACGCATTATTGTCTAGCGCCTACTGTTTAGAAGAACGA",
+        "seconds": 0.1944103240966797
+      }
+    ],
+    "violations": [],
+    "errors": []
+  },
+  "archive": [
+    {
+      "id": 0,
+      "gen": 0,
+      "parent": null,
+      "score": 0.45954930965850843,
+      "children": 1,
+      "origin": "seed"
+    },
+    {
+      "id": 5,
+      "gen": 5,
+      "parent": 0,
+      "score": 0.5443219026630867,
+      "children": 1,
+      "origin": "mutation"
+    },
+    {
+      "id": 9,
+      "gen": 9,
+      "parent": 5,
+      "score": 0.5609833975970606,
+      "children": 1,
+      "origin": "mutation"
+    },
+    {
+      "id": 14,
+      "gen": 14,
+      "parent": 9,
+      "score": 0.5765862561711869,
+      "children": 0,
+      "origin": "mutation"
+    }
+  ]
+}

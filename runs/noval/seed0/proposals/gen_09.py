@@ -28,34 +28,62 @@ def solve(ctx):
                 best_fit, best_seq = rec["fitness"], s
         return [(s, rec) for s, rec in zip(fresh, out)]
 
-    # phase 1: probe each motif individually to rank them
-    ranked_motifs = []
-    probe_budget = min(len(ctx.motifs) + 4, ctx.budget // 4)
-    for name, m in sorted(ctx.motifs.items()):
-        if ctx.remaining < probe_budget: break
-        s = dna.random_seq(n, rng, gc=0.45)
-        pos = n // 2
-        s = dna.insert_motif(s, m["consensus"], pos)
-        rec = ctx.evaluate([s])[0]
-        ranked_motifs.append((name, rec["fitness"]))
-    ranked_motifs.sort(key=lambda x: -x[1])
-    top_motifs = [name for name, _ in ranked_motifs[:3]]
-    
-    init = []
-    n_init = min(32, max(8, ctx.budget // 4))
-    for i in range(n_init):
-        gc = 0.40 + 0.10 * rng.random()
-        s = dna.random_seq(n, rng, gc=gc)
-        if len(top_motifs) >= 2:
-            # Insert top 2 motifs in sequential order with random but constrained spacing
-            pos1 = n // 4
-            s = dna.insert_motif(s, ctx.motifs[top_motifs[0]]["consensus"], pos1)
-            pos2 = n // 2 + rng.randrange(-10, 10)
-            s = dna.insert_motif(s, ctx.motifs[top_motifs[1]]["consensus"], pos2)
-        elif len(top_motifs) == 1:
-            s = dna.insert_motif(s, ctx.motifs[top_motifs[0]]["consensus"], n // 3)
-        init.append(s)
-    scored = consider(init)
+    motifs_sorted = sorted(ctx.motifs, key=lambda x: ctx.motifs[x]["length"], reverse=True)
+    ranked_names = motifs_sorted[:4]
+
+    # Probe ordered pairs to infer relative order and preferred gap
+    # Try a few gap values (4..17) for each adjacent pair among top-4 candidates
+    pair_scores = {}  # (name_a, name_b) -> best (gap, score)
+    gaps_to_try = [4, 8, 12]
+    for i in range(len(ranked_names) - 1):
+        if ctx.remaining <= 2:
+            break
+        for j in range(i + 1, len(ranked_names)):
+            na, nb = ranked_names[i], ranked_names[j]
+            ma, mb = ctx.motifs[na], ctx.motifs[nb]
+            for gap in gaps_to_try:
+                if ctx.remaining <= 1:
+                    break
+                seq = dna.random_seq(n, rng, gc=0.45)
+                start = 15
+                pos_a = start
+                pos_b = start + ma["length"] + gap
+                if pos_b + mb["length"] > n:
+                    continue
+                seq = dna.insert_motif(seq, ma["consensus"], pos_a)
+                seq = dna.insert_motif(seq, mb["consensus"], pos_b)
+                seq = dna.repair_gc(seq, 0.45, rng, tolerance=0.03)
+                out = consider([seq])
+                if out:
+                    rec = out[0][1]
+                    sc = rec["target"] - rec["offtarget"]
+                    key = (na, nb)
+                    if key not in pair_scores or sc > pair_scores[key][1]:
+                        pair_scores[key] = (gap, sc)
+
+    # Infer a reasonable order: for each pair, prefer the order that gave higher score
+    # Build a directed preference graph: for pair (a,b), if score of a-before-b > b-before-a, edge a->b
+    # Simpler heuristic: keep ranked_names order but adjust spacing per gap found
+    inferred_gaps = []
+    for i in range(len(ranked_names) - 1):
+        key = (ranked_names[i], ranked_names[i + 1])
+        if key in pair_scores:
+            inferred_gaps.append(pair_scores[key][0])
+        else:
+            inferred_gaps.append(10)
+
+    # Build candidate with inferred order and gaps
+    best_seq = dna.random_seq(n, rng, gc=0.45)
+    pos = 15
+    for i, name in enumerate(ranked_names):
+        m = ctx.motifs[name]
+        if pos + m["length"] > n:
+            break
+        best_seq = dna.insert_motif(best_seq, m["consensus"], pos)
+        if i < len(ranked_names) - 1:
+            pos += m["length"] + inferred_gaps[i]
+    best_seq = dna.repair_gc(best_seq, 0.45, rng, tolerance=0.03)
+    consider([best_seq])
 
     # phase 2: local search around the current elites
     while ctx.remaining > 0:
@@ -67,10 +95,10 @@ def solve(ctx):
         for _ in range(width):
             parent = pool[rng.randrange(len(pool))][0]
             child = dna.mutate(parent, rng, n_subs=rng.choice([1, 2, 3]))
-            if rng.random() < 0.3 and top_motifs:
-                name = rng.choice(top_motifs)
+            if rng.random() < 0.25:
+                name = rng.choice(sorted(ctx.motifs))
                 m = ctx.motifs[name]
-                pos = max(0, min(n - m["length"], rng.randrange(0, n)))
+                pos = rng.randrange(0, n - m["length"])
                 child = dna.insert_motif(child, m["consensus"], pos)
             child = dna.repair_gc(child, 0.45, rng, tolerance=0.03)
             batch.append(child)

@@ -8,6 +8,7 @@ off-target channel, which is exactly the structure the RSI loop has to discover.
 """
 
 import dna
+import itertools
 
 
 def solve(ctx):
@@ -18,7 +19,7 @@ def solve(ctx):
 
     def consider(seqs):
         nonlocal best_seq, best_fit
-        fresh = [s for s in seqs if s not in seen] if isinstance(seqs, list) else []
+        fresh = [s for s in seqs if s not in seen]
         if not fresh:
             return []
         out = ctx.evaluate(fresh)
@@ -28,45 +29,54 @@ def solve(ctx):
                 best_fit, best_seq = rec["fitness"], s
         return [(s, rec) for s, rec in zip(fresh, out)]
 
-    # phase 1: probe each motif in a clean background to infer motif value
-    motif_scores = {}
-    n_probe = min(len(ctx.motifs), max(1, ctx.budget // (len(ctx.motifs) + 2)))
+    # phase 1: probe each motif alone to rank by target gain and off-target cost
     probe_seqs = []
     for name in sorted(ctx.motifs):
         m = ctx.motifs[name]
-        base = dna.random_seq(n, rng, gc=0.42)
-        probe = dna.insert_motif(base, m["consensus"], n // 2 - m["length"] // 2)
-        probe_seqs.append((name, probe))
-    if probe_seqs:
-        probe_out = ctx.evaluate([p for _, p in probe_seqs])
-        for (name, _), rec in zip(probe_seqs, probe_out):
-            seen[probe_out and [p for _, p in probe_seqs][[n2 for n2, _ in probe_seqs].index(_)] if False else 0]  # placeholder to avoid syntax error; real storage below
-            motif_scores[name] = rec["fitness"] - 0.1 * rec.get("offtarget", 0.0)
-        for (name, p), rec in zip(probe_seqs, probe_out):
-            seen[p] = rec["fitness"]
-            if rec["fitness"] > best_fit:
-                best_fit, best_seq = rec["fitness], p
-    ranked_motifs = sorted(motif_scores.items(), key=lambda kv: -kv[1])[:4]
-    seed_seqs = []
-    if ranked_motifs:
-        for _ in range(min(4, ctx.remaining)):
-            gc = 0.42 + 0.08 * rng.random()
-            s = dna.random_seq(n, rng, gc=gc)
-            chosen = rng.sample(ranked_motifs, k=min(2, len(ranked_motifs)))
-            for name, _ in chosen:
-                m = ctx.motifs[name]
-                pos = rng.randrange(0, max(1, n - m["length"]))
-                s = dna.insert_motif(s, m["consensus"], pos)
-            seed_seqs.append(s)
-    scored = consider(seed_seqs) if seed_seqs else []
+        base = dna.random_seq(n, rng, gc=0.45)
+        pos = rng.randrange(0, n - m["length"])
+        probe_seqs.append(dna.insert_motif(base, m["consensus"], pos))
+    probe_out = ctx.evaluate(probe_seqs)
+    motif_target = {}
+    motif_off = {}
+    for name, rec in zip(sorted(ctx.motifs), probe_out):
+        motif_target[name] = rec["target"]
+        motif_off[name] = rec["offtarget"]
 
-    # phase 2: local search around the current elites
+    # rank motifs: prefer high target and low off-target, exclude high off-target
+    scored = [(nm, motif_target[nm] - motif_off[nm]) for nm in motif_target]
+    scored.sort(key=lambda x: -x[1])
+    target_cands = [nm for nm, sc in scored[:6] if motif_off[nm] < 0.15 or motif_target[nm] > 0.1]
+    if len(target_cands) < 4:
+        target_cands = [nm for nm, _ in scored[:4]]
+    
+    # phase 2: structured exploration of 4 target motifs in all permutations at 3 gap settings
+    init = []
+    gaps_to_test = [4, 10, 16]
+    for gap_val in gaps_to_test:
+        for perm in itertools.permutations(target_cands[:4]):
+            s = dna.random_seq(n, rng, gc=0.45)
+            start = rng.randrange(0, max(1, n - 120))
+            for nm in perm:
+                m = ctx.motifs[nm]
+                pos = start
+                if pos + m["length"] + gap_val > n:
+                    break
+                s = dna.insert_motif(s, m["consensus"], pos)
+                start = pos + m["length"] + gap_val
+            s = dna.repair_gc(s, 0.45, rng, tolerance=0.03)
+            init.append(s)
+    consider(init)
+
+    # local search around the current elites
     while ctx.remaining > 0:
         pool = sorted(seen.items(), key=lambda kv: -kv[1])[:8]
         if not pool:
             break
         batch = []
-        width = min(ctx.remaining, 16)
+        width = max(1, min(ctx.remaining, 16))
+        if width > ctx.remaining:
+            width = ctx.remaining
         for _ in range(width):
             parent = pool[rng.randrange(len(pool))][0]
             child = dna.mutate(parent, rng, n_subs=rng.choice([1, 2, 3]))

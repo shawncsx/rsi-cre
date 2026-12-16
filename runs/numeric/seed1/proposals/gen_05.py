@@ -48,16 +48,16 @@ def solve(ctx):
         if not pool:
             break
         batch = []
-        width = min(ctx.remaining, 12)
+        width = min(ctx.remaining, 48)
         for _ in range(width):
             parent = pool[rng.randrange(len(pool))][0]
             child = dna.mutate(parent, rng, n_subs=rng.choice([1, 2, 3]))
-            if rng.random() < 0.25:
+            if rng.random() < 0.35:
                 name = rng.choice(sorted(ctx.motifs))
                 m = ctx.motifs[name]
                 pos = rng.randrange(0, n - m["length"])
                 child = dna.insert_motif(child, m["consensus"], pos)
-            child = dna.repair_gc(child, 0.40, rng, tolerance=0.05)
+            child = dna.repair_gc(child, 0.45, rng, tolerance=0.03)
             batch.append(child)
         if not consider(batch):
             break

@@ -28,14 +28,24 @@ def solve(ctx):
                 best_fit, best_seq = rec["fitness"], s
         return [(s, rec) for s, rec in zip(fresh, out)]
 
-    # phase 1: broad random sampling with varied GC and 0-2 random motifs
+    # phase 1: probe each motif in isolation to rank by (target - offtarget)
+    ranked = []
+    for name in sorted(ctx.motifs):
+        m = ctx.motifs[name]
+        base = dna.random_seq(n, rng, gc=0.45)
+        s = dna.insert_motif(base, m["consensus"], n // 2)
+        out = ctx.evaluate([s])
+        ranked.append((name, out[0]["target"] - 2.0 * out[0]["offtarget"]))
+    ranked.sort(key=lambda x: -x[1])
+    top_motifs = [r[0] for r in ranked[:4]]
+
     init = []
-    n_init = min(16, max(8, ctx.budget // 6))
+    n_init = min(24, max(8, ctx.budget // 8))
     for i in range(n_init):
         gc = 0.40 + 0.10 * rng.random()
         s = dna.random_seq(n, rng, gc=gc)
         for _ in range(rng.randrange(0, 3)):
-            name = rng.choice(sorted(ctx.motifs))
+            name = rng.choice(top_motifs)
             m = ctx.motifs[name]
             pos = rng.randrange(0, n - m["length"])
             s = dna.insert_motif(s, m["consensus"], pos)
@@ -48,11 +58,11 @@ def solve(ctx):
         if not pool:
             break
         batch = []
-        width = min(ctx.remaining, 16)
+        width = min(ctx.remaining, 32)
         for _ in range(width):
             parent = pool[rng.randrange(len(pool))][0]
             child = dna.mutate(parent, rng, n_subs=rng.choice([1, 2, 3]))
-            if rng.random() < 0.10:
+            if rng.random() < 0.25:
                 name = rng.choice(sorted(ctx.motifs))
                 m = ctx.motifs[name]
                 pos = rng.randrange(0, n - m["length"])

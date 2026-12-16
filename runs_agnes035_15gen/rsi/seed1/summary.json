@@ -1,0 +1,196 @@
+{
+  "condition": "rsi",
+  "generations": 15,
+  "seed_val": 0.45954930965850843,
+  "best_val": 0.5910239385510895,
+  "best_gen": 15,
+  "best_node": 14,
+  "test_best": 0.5971480018185724,
+  "test_seed": 0.43067416460525404,
+  "probe32_best": 0.31277673945750106,
+  "probe32_seed": 0.22400907308193452,
+  "n_accepted": 4,
+  "n_failed": 1,
+  "margin": 0.015,
+  "loc_best": 92,
+  "test_detail": {
+    "mean": 0.5971480018185724,
+    "success_rate": 1.0,
+    "target": 0.6203539572283856,
+    "offtarget": 0.07041795471254185,
+    "penalty": 0.003038296052144701,
+    "n_eval": 128.0,
+    "seconds": 1.1012299060821533,
+    "episodes": [
+      {
+        "env_id": 6,
+        "seed": 6000,
+        "fitness": 0.5161546242765481,
+        "target": 0.6004712169697958,
+        "offtarget": 0.2816718188501674,
+        "penalty": 0.0,
+        "n_eval": 128,
+        "ok": true,
+        "error": "",
+        "violations": [],
+        "best_seq": "GTACTTCTCCTGAATCTTCAATGTGTACGTCAGACGGGCATCAACCCCCTGCTGGCGCAGTTAATAATTACTGATCGTTCGAACTTGACGTCATATAAATGATAATCCTCTCTCTCTGTTTATGGTATTATCTTCCTGATCTACCAGCTGATAGCTACGTAACTCCTTTCGCAACAGCTTCGCTAGCCTTGTAAAGTGAT",
+        "seconds": 0.2775003910064697
+      },
+      {
+        "env_id": 7,
+        "seed": 7001,
+        "fitness": 0.6603373161639902,
+        "target": 0.6603373161639902,
+        "offtarget": 0.0,
+        "penalty": 0.0,
+        "n_eval": 128,
+        "ok": true,
+        "error": "",
+        "violations": [],
+        "best_seq": "CTAACGTAAACCGCGTTTGGAACGACAAACCTATATTTAAAGTCGATCCATGGAAGTCGAGCTCCTTGAGAACAAAGATGATCGTTTAGTCACGTGTGCTCACTTGGACTCAGCTGTTATGTAAACCGAAGTTGCATACCGATCGTTCATTTCATGGGCGGCGCCGCGTGGGTACTATTTCTTAATTGTAAACCACTAAA",
+        "seconds": 0.2704498767852783
+      },
+      {
+        "env_id": 8,
+        "seed": 8002,
+        "fitness": 0.5649699850362493,
+        "target": 0.5649699850362493,
+        "offtarget": 0.0,
+        "penalty": 0.0,
+        "n_eval": 128,
+        "ok": true,
+        "error": "",
+        "violations": [],
+        "best_seq": "TACTACAAACTGAGGATCGTTCACCGGGACGGCGCTGAGCAGTCATCGTCCACGCAATGCACGTTCCGATAGCTCGGTATATGGCATGCATATCTATAGGCTCTCTCTATATAATATATATCAGGGAGGGCCATATAAAGAGTTAGGACAACGGCAATTAAGATGAACGCTTCGATAACCTGGTGAGGTCATGTTATATC",
+        "seconds": 0.2792024612426758
+      },
+      {
+        "env_id": 9,
+        "seed": 9003,
+        "fitness": 0.6471300817975019,
+        "target": 0.6556373107435071,
+        "offtarget": 0.0,
+        "penalty": 0.012153184208578804,
+        "n_eval": 128,
+        "ok": true,
+        "error": "",
+        "violations": [],
+        "best_seq": "ACACTCTCCCAGTCAGAGTAACGCTAAGGCTAGAAAAACGATGGGACGCCGGGAGGGCGAGGGAAGTCTAAGCTGGAAGTAGGGGTATTCTTAGGCTAGTTTGCGCAAACACTTTACCAGCTGTCAGATATACTGTAAACAACTAGATGACCAACCCCTTACGTATGATCCTAATGAGCATTCTCGACAAAAGTGTAGTA",
+        "seconds": 0.2740771770477295
+      }
+    ],
+    "violations": [],
+    "errors": []
+  },
+  "probe_detail": {
+    "mean": 0.31277673945750106,
+    "success_rate": 1.0,
+    "target": 0.35159431092466265,
+    "offtarget": 0.16885661027679616,
+    "penalty": 0.025538296052144638,
+    "n_eval": 32.0,
+    "seconds": 0.8119187355041504,
+    "episodes": [
+      {
+        "env_id": 6,
+        "seed": 6000,
+        "fitness": 0.17035265341763384,
+        "target": 0.19818066195782824,
+        "offtarget": 0.2816718188501674,
+        "penalty": 0.0,
+        "n_eval": 32,
+        "ok": true,
+        "error": "",
+        "violations": [],
+        "best_seq": "GTACTTCTCCTGAATCTTCAATGTGTACGTCAGACGGGCATCAACCCCCTATGTCTTGGACGGCCGGCCATTGAGCGTTCTAACTCCATATGATATAAATCAGCTGTCTTAAATACTGTTTATGTGACGTCAATTCTGCTCTACCGCGAGATAACTATGTAACTCCTTTCGGAACAACTTCGCTAGCCTTGTAAAGTGAT",
+        "seconds": 0.19486141204833984
+      },
+      {
+        "env_id": 7,
+        "seed": 7001,
+        "fitness": 0.4708113447375523,
+        "target": 0.4708113447375523,
+        "offtarget": 0.0,
+        "penalty": 0.0,
+        "n_eval": 32,
+        "ok": true,
+        "error": "",
+        "violations": [],
+        "best_seq": "CTAACGGAAACCGCGTTTGGAACGACAAACCTATCTTTAAAGTCGATCCATGGAAGTCGAGCTCCTTGAGAACAAAGATGATCGTTTAGTTACGTTTGCTCACGTGGACTCGAGCTTTATGTAAACCGAAGTTGCATACCGATCGTTCATTTCATGGGCGGCGCCGCGTGGGTACTATTTCTTAATTGTAAACCACTAAA",
+        "seconds": 0.20711183547973633
+      },
+      {
+        "env_id": 8,
+        "seed": 8002,
+        "fitness": 0.21234706563064976,
+        "target": 0.2682821140130968,
+        "offtarget": 0.3937546222570172,
+        "penalty": 0.0,
+        "n_eval": 32,
+        "ok": true,
+        "error": "",
+        "violations": [],
+        "best_seq": "TACTACAAACTGAGGATCGTTCAGCGGGACGGCGCTGAGCTGTCATCGTCCACGCAATGCAAGTCCCGATAGCTCGGTATATGGCATGCATATCTATAGGCTCTCTCTATATAATATATATCATACTCTACCATATAAAGAGTTAGGACAACGGCAATTAAGATGAACACTTCTATAACCTGGTGAGGTCATGTTATATC",
+        "seconds": 0.20332789421081543
+      },
+      {
+        "env_id": 9,
+        "seed": 9003,
+        "fitness": 0.39759589404416834,
+        "target": 0.4691031229901733,
+        "offtarget": 0.0,
+        "penalty": 0.10215318420857855,
+        "n_eval": 32,
+        "ok": true,
+        "error": "",
+        "violations": [],
+        "best_seq": "ACACTCTACCAGTAACAGTAGGGCTAAGGCCAGAAAATCGATGGGAAGCCAAGATAACGATAGTAGAGTAGGGAGGGTCCCGGCTTAGGTTTCGCAAGGTAGATAATCCCCCGTTACCAGCTCTGCGAGGAAGTGTAAACAACTAGATGACCAACGCCTTACGTATGCGCCTAATGGGCATTTTCGGCAAAAGTGTATTA",
+        "seconds": 0.2066175937652588
+      }
+    ],
+    "violations": [],
+    "errors": []
+  },
+  "archive": [
+    {
+      "id": 0,
+      "gen": 0,
+      "parent": null,
+      "score": 0.45954930965850843,
+      "children": 1,
+      "origin": "seed"
+    },
+    {
+      "id": 1,
+      "gen": 1,
+      "parent": 0,
+      "score": 0.4891581780187202,
+      "children": 1,
+      "origin": "mutation"
+    },
+    {
+      "id": 2,
+      "gen": 2,
+      "parent": 1,
+      "score": 0.5420316055713383,
+      "children": 1,
+      "origin": "mutation"
+    },
+    {
+      "id": 13,
+      "gen": 14,
+      "parent": 2,
+      "score": 0.5752899968476968,
+      "children": 1,
+      "origin": "mutation"
+    },
+    {
+      "id": 14,
+      "gen": 15,
+      "parent": 13,
+      "score": 0.5910239385510895,
+      "children": 0,
+      "origin": "mutation"
+    }
+  ]
+}

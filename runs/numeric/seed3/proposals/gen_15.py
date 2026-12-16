@@ -30,7 +30,7 @@ def solve(ctx):
 
     # phase 1: broad random sampling with varied GC and 0-2 random motifs
     init = []
-    n_init = min(16, max(8, ctx.budget // 8))
+    n_init = min(8, max(4, ctx.budget // 8))
     for i in range(n_init):
         gc = 0.40 + 0.10 * rng.random()
         s = dna.random_seq(n, rng, gc=gc)
@@ -44,21 +44,26 @@ def solve(ctx):
 
     # phase 2: local search around the current elites
     while ctx.remaining > 0:
-        pool = sorted(seen.items(), key=lambda kv: -kv[1])[:8]
+        pool = sorted(seen.items(), key=lambda kv: -kv[1])[:4]
         if not pool:
             break
         batch = []
-        width = min(ctx.remaining, 96)
+        width = min(ctx.remaining, 12)
         for _ in range(width):
             parent = pool[rng.randrange(len(pool))][0]
-            child = dna.mutate(parent, rng, n_subs=rng.choice([1, 2]))
-            if rng.random() < 0.4:
+            child = dna.mutate(parent, rng, n_subs=rng.choice([1, 2, 3]))
+            if rng.random() < 0.35:
                 name = rng.choice(sorted(ctx.motifs))
                 m = ctx.motifs[name]
                 pos = rng.randrange(0, n - m["length"])
                 child = dna.insert_motif(child, m["consensus"], pos)
             child = dna.repair_gc(child, 0.45, rng, tolerance=0.03)
             batch.append(child)
+        scored_batch = consider(batch)
+        for s, rec in scored_batch:
+            if rec["offtarget"] > 0.15 and rec["target"] < 0.1:
+                # Penalize sequences that trigger off-target channels without target benefit
+                seen[s] = seen.get(s, 0.0) - 0.5
         if not consider(batch):
             break
 

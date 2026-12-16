@@ -28,49 +28,61 @@ def solve(ctx):
                 best_fit, best_seq = rec["fitness"], s
         return [(s, rec) for s, rec in zip(fresh, out)]
 
-    # phase 1a: probe each motif individually to find which ones help
+    # phase 1: probe each motif alone to rank by target gain and off-target cost
     probe_seqs = []
-    probe_map = []
-    for name, m in ctx.motifs.items():
+    for name in sorted(ctx.motifs):
+        m = ctx.motifs[name]
         base = dna.random_seq(n, rng, gc=0.45)
-        for frac in [0.25, 0.50, 0.75]:
-            pos = int(frac * (n - m["length"]))
-            s = dna.insert_motif(base, m["consensus"], pos)
-            probe_seqs.append(s)
-            probe_map.append((s, name))
-    consider(probe_seqs)
-    # rank motifs by mean fitness of their probe sequences
-    motif_scores = {}
-    for s, name in probe_map:
-        motif_scores.setdefault(name, []).append(seen.get(s, 0.0))
-    top_motif = max(motif_scores, key=lambda k: sum(motif_scores[k]) / len(motif_scores[k])) if motif_scores else None
+        pos = rng.randrange(0, n - m["length"])
+        probe_seqs.append(dna.insert_motif(base, m["consensus"], pos))
+    probe_out = ctx.evaluate(probe_seqs)
+    motif_target = {}
+    motif_off = {}
+    for name, rec in zip(sorted(ctx.motifs), probe_out):
+        motif_target[name] = rec["target"]
+        motif_off[name] = rec["offtarget"]
 
-    # phase 1b: broader random sampling with top motif only
+    # rank motifs: prefer high target and low off-target
+    ranked = sorted(motif_target, key=lambda nm: (-motif_target[nm], motif_off[nm]))
+    # exclude motifs that contribute to offtarget signal
+    offtarget_cands = [nm for nm in ranked if motif_off[nm] > 0.1]
+    target_cands = [nm for nm in ranked[:8] if nm not in offtarget_cands]
+    if len(target_cands) < 4:
+        target_cands = ranked[:min(4, len(ranked))]
+
+    # phase 2: build ordered candidates using 4 top motifs with gaps in [4,17]
     init = []
-    n_init = min(16, max(8, ctx.budget // 8))
+    base_seq = dna.random_seq(n, rng, gc=0.45)
+    n_init = min(24, max(8, ctx.budget // 4))
     for i in range(n_init):
-        gc = 0.40 + 0.10 * rng.random()
-        s = dna.random_seq(n, rng, gc=gc)
-        if top_motif:
-            m = ctx.motifs[top_motif]
-            pos = rng.randrange(0, n - m["length"])
+        s = dna.random_seq(n, rng, gc=0.45)
+        # pick 4 distinct motifs from top candidates
+        picks = rng.sample(target_cands, min(4, len(target_cands)))
+        start = rng.randrange(0, max(1, n - 100))
+        for j, nm in enumerate(picks):
+            m = ctx.motifs[nm]
+            gap = rng.choice([4, 8, 12, 16, 17])
+            pos = start + j * (m["length"] + gap)
+            pos = max(0, min(n - m["length"], pos))
             s = dna.insert_motif(s, m["consensus"], pos)
+            start = pos + m["length"] + gap
+        s = dna.repair_gc(s, 0.45, rng, tolerance=0.03)
         init.append(s)
-    scored = consider(init)
+    consider(init)
 
-    # phase 2: local search around the current elites using top motif
+    # phase 2: local search around the current elites
     while ctx.remaining > 0:
         pool = sorted(seen.items(), key=lambda kv: -kv[1])[:8]
-        if not pool or ctx.remaining <= 0:
+        if not pool:
             break
         batch = []
-        width = max(1, min(12, ctx.remaining))
+        width = min(ctx.remaining, 16)
         for _ in range(width):
             parent = pool[rng.randrange(len(pool))][0]
             child = dna.mutate(parent, rng, n_subs=rng.choice([1, 2, 3]))
-            # only insert the top-scoring motif to keep off-target low
-            if rng.random() < 0.30 and top_motif:
-                m = ctx.motifs[top_motif]
+            if rng.random() < 0.25:
+                name = rng.choice(sorted(ctx.motifs))
+                m = ctx.motifs[name]
                 pos = rng.randrange(0, n - m["length"])
                 child = dna.insert_motif(child, m["consensus"], pos)
             child = dna.repair_gc(child, 0.45, rng, tolerance=0.03)

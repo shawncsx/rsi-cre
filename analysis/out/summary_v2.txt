@@ -1,0 +1,51 @@
+| condition | seed | seed_val | best_val | test_seed | test_best | probe32_seed | probe32_best | acc | fail | gen |
+|---|---|---|---|---|---|---|---|---|---|---|
+| noval | seed0 | 0.460 | 0.439 | 0.431 | 0.489 | 0.224 | 0.127 | 4 | 1 | 15 |
+| noval | seed1 | 0.460 | 0.608 | 0.431 | 0.545 | 0.224 | 0.373 | 4 | 1 | 15 |
+| noval | seed2 | 0.460 | 0.609 | 0.431 | 0.684 | 0.224 | 0.558 | 1 | 1 | 15 |
+| noval | seed3 | 0.460 | 0.554 | 0.431 | 0.585 | 0.224 | 0.397 | 4 | 3 | 15 |
+| noval | seed4 | 0.460 | 0.518 | 0.431 | 0.661 | 0.224 | 0.434 | 1 | 2 | 15 |
+| numeric | seed0 | 0.460 | 0.598 | 0.431 | 0.470 | 0.224 | 0.290 | 2 | 0 | 15 |
+| numeric | seed1 | 0.460 | 0.551 | 0.431 | 0.489 | 0.224 | 0.234 | 2 | 0 | 15 |
+| numeric | seed2 | 0.460 | 0.528 | 0.431 | 0.388 | 0.224 | 0.200 | 1 | 0 | 15 |
+| numeric | seed3 | 0.460 | 0.564 | 0.431 | 0.536 | 0.224 | 0.254 | 2 | 0 | 15 |
+| numeric | seed4 | 0.460 | 0.475 | 0.431 | 0.408 | 0.224 | 0.193 | 1 | 0 | 15 |
+| rsi | seed0 | 0.460 | 0.593 | 0.431 | 0.578 | 0.224 | 0.503 | 2 | 1 | 15 |
+| rsi | seed1 | 0.460 | 0.733 | 0.431 | 0.689 | 0.224 | 0.380 | 2 | 1 | 15 |
+| rsi | seed2 | 0.460 | 0.498 | 0.431 | 0.424 | 0.224 | 0.250 | 1 | 0 | 15 |
+| rsi | seed3 | 0.460 | 0.660 | 0.431 | 0.616 | 0.224 | 0.377 | 3 | 1 | 15 |
+| rsi | seed4 | 0.460 | 0.556 | 0.431 | 0.507 | 0.224 | 0.287 | 2 | 1 | 15 |
+| seed | seed0 | 0.460 | 0.460 | 0.431 | 0.431 | 0.224 | 0.224 | 0 | 0 | None |
+
+Aggregates:
+seed     n=1 test=0.431±0.000 probe32=0.224
+rsi      n=5 test=0.563±0.102 probe32=0.359
+numeric  n=5 test=0.458±0.060 probe32=0.234
+noval    n=5 test=0.593±0.081 probe32=0.378
+
+| condition | proposals | accepted | rejected | errored | median s |
+|---|---|---|---|---|---|
+| noval | 75 | 14 | 53 | 8 | 9 |
+| numeric | 75 | 8 | 67 | 0 | 4 |
+| rsi | 75 | 10 | 61 | 4 | 8 |
+
+| condition | stated edit kind | proposals | accepted |
+|---|---|---|---|
+| noval | probe_measure | 49 | 11 |
+| noval | motif_insert | 11 | 1 |
+| noval | search_tuning | 7 | 0 |
+| noval | other | 5 | 2 |
+| noval | budget_efficiency | 2 | 0 |
+| noval | unspecified | 1 | 0 |
+| numeric | motif_insert | 42 | 4 |
+| numeric | search_tuning | 29 | 4 |
+| numeric | probe_measure | 2 | 0 |
+| numeric | order_spacing | 2 | 0 |
+| rsi | probe_measure | 52 | 6 |
+| rsi | motif_insert | 7 | 1 |
+| rsi | search_tuning | 6 | 1 |
+| rsi | other | 5 | 1 |
+| rsi | order_spacing | 4 | 0 |
+| rsi | budget_efficiency | 1 | 1 |
+fig1: D:\shawn\git\RSI\rsi-cre\analysis\out\fig1_convergence.png
+fig2: D:\shawn\git\RSI\rsi-cre\analysis\out\fig2_bars.png

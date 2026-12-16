@@ -36,6 +36,7 @@ def main() -> None:
     ap.add_argument("--max-tokens", type=int, default=2000)
     ap.add_argument("--temperature", type=float, default=0.35)
     ap.add_argument("--margin", type=float, default=0.015)
+    ap.add_argument("--candidates", type=int, default=1)
     ap.add_argument("--out", default=None)
     args = ap.parse_args()
 
@@ -76,6 +77,7 @@ def main() -> None:
         numeric_only=(args.condition == "numeric"),
         select_on=("train" if args.condition == "noval" else "val"),
         margin=args.margin,
+        n_candidates=args.candidates,
     )
     print(json.dumps(summary, indent=2))
 

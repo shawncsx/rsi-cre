@@ -23,56 +23,98 @@ def solve(ctx):
             return []
         out = ctx.evaluate(fresh)
         for s, rec in zip(fresh, out):
-            adjusted_fit = rec["fitness"] - (rec.get("offtarget", 0.0) * 0.5 + rec.get("penalty", 0.0) * 0.5)
-            seen[s] = adjusted_fit
-            if adjusted_fit > best_fit:
-                best_fit, best_seq = adjusted_fit, s
+            seen[s] = rec["fitness"]
+            if rec["fitness"] > best_fit:
+                best_fit, best_seq = rec["fitness"], s
         return [(s, rec) for s, rec in zip(fresh, out)]
 
-    # phase 1: broad random sampling with varied GC and 0-2 random motifs
-    init = []
-    n_init = min(32, max(8, ctx.budget // 4))
-    for i in range(n_init):
-        gc = 0.40 + 0.10 * rng.random()
-        s = dna.random_seq(n, rng, gc=gc)
-        for _ in range(rng.randrange(0, 3)):
-            name = rng.choice(sorted(ctx.motifs))
-            m = ctx.motifs[name]
-            pos = rng.randrange(0, n - m["length"])
-            s = dna.insert_motif(s, m["consensus"], pos)
-        init.append(s)
-    scored = consider(init)
-
-    # phase 2: targeted motif insertion and local search
-    # Rank motifs by net contribution (fitness - off-target)
+    # Phase 1: Probe each motif individually on a clean GC-controlled backbone
+    # to identify the 4 target motifs that the hidden grammar rewards.
+    backbone = dna.random_seq(n, rng, gc=0.45)
     motif_scores = {}
+    probe_seqs = []
     for name, m in ctx.motifs.items():
-        seq = dna.random_seq(n, rng, gc=0.45)
-        pos = rng.randrange(0, n - m["length"])
+        seq = backbone[:]
+        pos = n // 2 - m["length"] // 2
         seq = dna.insert_motif(seq, m["consensus"], pos)
-        res = ctx.evaluate([seq])[0]
-        motif_scores[name] = res["fitness"] - res.get("offtarget", 0.0) - res.get("penalty", 0.0)
-    top_motifs = sorted(motif_scores, key=lambda k: -motif_scores[k])[:3]
+        probe_seqs.append(seq)
+        motif_scores[name] = 0.0
+
+    if ctx.remaining >= len(probe_seqs):
+        results = consider(probe_seqs)
+        fresh_scores = {}
+        fresh_offtarget = {}
+        for name, seq in zip(ctx.motifs.keys(), probe_seqs):
+            if seq in seen:
+                fresh_scores[name] = seen[seq]
+                fresh_offtarget[name] = 0.0
+            else:
+                fresh_scores[name] = -1.0
+                fresh_offtarget[name] = 0.0
+        # Also extract offtarget scores from results if available
+        motif_names_list = list(ctx.motifs.keys())
+        for s, rec in results:
+            if s in probe_seqs:
+                idx = probe_seqs.index(s)
+                if idx < len(motif_names_list):
+                    fresh_offtarget[motif_names_list[idx]] = rec.get("offtarget", 0.0)
+        
+        # Rank by fitness but penalize high offtarget
+        combined_scores = {}
+        for name, seq in zip(ctx.motifs.keys(), probe_seqs):
+            fit = fresh_scores.get(name, -1.0)
+            off = fresh_offtarget.get(name, 0.0)
+            combined_scores[name] = fit - 2.0 * off  # Strong penalty for offtarget
+        ranked_motifs = sorted(combined_scores.items(), key=lambda x: -x[1])[:4]
+        target_names = [name for name, _ in ranked_motifs]
+    else:
+        target_names = sorted(ctx.motifs.keys())[:4]
     
+    # Phase 2: Construct candidate sequences with the top 4 motifs in a fixed
+    # order and 8 bp gaps (within the preferred 4-17 range).
+    candidate_seqs = []
+    if target_names:
+        # Generate a base sequence with GC 0.45
+        base = dna.random_seq(n, rng, gc=0.45)
+        for i, name in enumerate(target_names):
+            m = ctx.motifs[name]
+            pos = n // 4 + i * 12
+            if pos + m["length"] <= n:
+                base = dna.insert_motif(base, m["consensus"], pos)
+        candidate_seqs.append(base)
+        
+        # Add a few variants with different spacings (6, 10, 14)
+        for gap in [6, 10, 14]:
+            variant = dna.random_seq(n, rng, gc=0.45)
+            current_pos = n // 4
+            for i, name in enumerate(target_names):
+                m = ctx.motifs[name]
+                pos = current_pos
+                if pos + m["length"] <= n:
+                    variant = dna.insert_motif(variant, m["consensus"], pos)
+                    current_pos = pos + m["length"] + gap
+            candidate_seqs.append(variant)
+
+    # Evaluate candidates
+    if candidate_seqs:
+        consider(candidate_seqs)
+
+    # phase 2: local search around the current elites
     while ctx.remaining > 0:
-        pool = sorted(seen.items(), key=lambda kv: -kv[1])[:4]
+        pool = sorted(seen.items(), key=lambda kv: -kv[1])[:8]
         if not pool:
             break
         batch = []
-        width = min(ctx.remaining, 8)
+        width = min(ctx.remaining, 16)
         for _ in range(width):
             parent = pool[rng.randrange(len(pool))][0]
-            child = dna.mutate(parent, rng, n_subs=rng.choice([1, 2]))
-            # Targeted multi-motif insertion to satisfy hidden grammar ordering
-            if top_motifs:
-                # Insert 2 of the top motifs at distinct, spaced positions
-                selected = rng.sample(top_motifs, min(2, len(top_motifs)))
-                positions = sorted(rng.sample(range(n), len(selected)))
-                for name, pos in zip(selected, positions):
-                    m = ctx.motifs[name]
-                    pos = min(pos, n - m["length"])
-                    child = dna.insert_motif(child, m["consensus"], pos)
-            child = dna.repair_gc(child, 0.45, rng, tolerance=0.02)
+            child = dna.mutate(parent, rng, n_subs=rng.choice([1, 2, 3]))
+            if rng.random() < 0.25:
+                name = rng.choice(sorted(ctx.motifs))
+                m = ctx.motifs[name]
+                pos = rng.randrange(0, n - m["length"])
+                child = dna.insert_motif(child, m["consensus"], pos)
+            child = dna.repair_gc(child, 0.45, rng, tolerance=0.03)
             batch.append(child)
         if not consider(batch):
             break

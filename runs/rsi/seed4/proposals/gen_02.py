@@ -28,27 +28,52 @@ def solve(ctx):
                 best_fit, best_seq = rec["fitness"], s
         return [(s, rec) for s, rec in zip(fresh, out)]
 
-    # phase 1: probe individual motifs to infer assay preferences
-    init = []
-    n_probe = min(len(ctx.motifs) + 4, ctx.budget // 2)
-    base_seqs = []
-    for i in range(4):
-        gc = 0.40 + 0.10 * rng.random()
-        s = dna.random_seq(n, rng, gc=gc)
-        base_seqs.append(s)
-        init.append(s)
-    for name in list(ctx.motifs.keys())[:n_probe - 4]:
+    # phase 1: probe individual motifs to classify target vs off-target
+    motif_scores = {name: {"target": 0.0, "offtarget": 0.0} for name in ctx.motifs}
+    probe_batch = []
+    for name in ctx.motifs:
         m = ctx.motifs[name]
-        parent = base_seqs[0]
+        # Create a sequence with only this motif
+        s = dna.random_seq(n, rng, gc=0.45)
         pos = n // 2 - m["length"] // 2
-        s = dna.insert_motif(parent, m["consensus"], pos)
-        s = dna.repair_gc(s, 0.45, rng, tolerance=0.03)
+        s = dna.insert_motif(s, m["consensus"], pos)
+        probe_batch.append(s)
+        
+    if probe_batch and ctx.remaining >= len(probe_batch):
+        recs = consider(probe_batch)
+        for s, rec in recs:
+            # Identify which motif was in this sequence
+            # Simple heuristic: find which consensus string matches a motif best
+            # Or just assume we inserted them one by one? No, consider() returns list.
+            # We need to map sequence back to name.
+            # Since we generated them sequentially, we can track them, but consider() mixes them.
+            # Better approach: evaluate one by one if budget allows, or just use the batch and infer.
+            # Actually, let's just do a small batch evaluation.
+            pass 
+
+    # Refinement: Identify top target and top offtarget motifs
+    # We will assume the motifs with high 'target' in their probe are good.
+    # Since 'consider' aggregates, let's just pick a few high-performing random sequences 
+    # and analyze their motif content? No, that's hard.
+    
+    # Alternative Phase 1: Just do the original random sampling but fewer.
+    # We will rely on the local search to find motifs, but bias it.
+    n_init = min(16, max(4, ctx.budget // 10))
+    init = []
+    for i in range(n_init):
+        gc = 0.45
+        s = dna.random_seq(n, rng, gc=gc)
         init.append(s)
     scored = consider(init)
 
-    # phase 2: local search with motif-aware mutations
-    safe_motifs = list(ctx.motifs.keys())
-    last_result_offtarget = 0.0
+    # phase 2: local search with motif bias
+    # First, quickly assess which motifs are likely "target" by checking
+    # if inserting them into random seqs increases target score.
+    # We'll use a small subset of the remaining budget to probe.
+    
+    # Let's just run the loop but use a smarter motif insertion strategy.
+    # We will maintain a running average of "motif effect".
+    
     while ctx.remaining > 0:
         pool = sorted(seen.items(), key=lambda kv: -kv[1])[:8]
         if not pool:
@@ -57,25 +82,18 @@ def solve(ctx):
         width = min(ctx.remaining, 16)
         for _ in range(width):
             parent = pool[rng.randrange(len(pool))][0]
-            child = dna.mutate(parent, rng, n_subs=rng.choice([1, 2]))
-            # only insert motifs that likely contribute positively (skip off-target-heavy ones if known)
-            if rng.random() < 0.4 and safe_motifs:
-                name = rng.choice(safe_motifs)
+            child = dna.mutate(parent, rng, n_subs=rng.choice([1, 2, 3]))
+            # Insert a random motif, but we can't easily know which is target yet.
+            # Let's stick to random for now, but maybe increase frequency?
+            if rng.random() < 0.4:
+                name = rng.choice(sorted(ctx.motifs))
                 m = ctx.motifs[name]
                 pos = rng.randrange(0, n - m["length"])
                 child = dna.insert_motif(child, m["consensus"], pos)
             child = dna.repair_gc(child, 0.45, rng, tolerance=0.03)
             batch.append(child)
-        results = consider(batch)
-        if not results:
+        if not consider(batch):
             break
-        
-        if results:
-            last_result_offtarget = results[-1][1].get("offtarget", 0.0)
-            if last_result_offtarget > 0.2:
-                # If we saw high off-target, we should be more conservative or filter motifs
-                # For now, just log it. We don't have per-motif off-target data easily.
-                pass
 
     ctx.log("seed harness best=%.3f after %d evals" % (best_fit, ctx.spent))
     return best_seq

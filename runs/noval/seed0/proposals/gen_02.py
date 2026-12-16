@@ -23,39 +23,38 @@ def solve(ctx):
             return []
         out = ctx.evaluate(fresh)
         for s, rec in zip(fresh, out):
-            seen[s] = rec["fitness"]
+            seen[s] = rec[1]
             if rec["fitness"] > best_fit:
                 best_fit, best_seq = rec["fitness"], s
         return [(s, rec) for s, rec in zip(fresh, out)]
 
-    # phase 1: probe each motif individually to rank them
-    ranked_motifs = []
-    probe_budget = min(len(ctx.motifs) + 4, ctx.budget // 4)
-    for name, m in sorted(ctx.motifs.items()):
-        if ctx.remaining < probe_budget: break
+    # phase 1: probe each motif individually to infer target/off-target status
+    motif_scores = {}
+    probe_seqs = []
+    for name in sorted(ctx.motifs):
+        m = ctx.motifs[name]
         s = dna.random_seq(n, rng, gc=0.45)
         pos = n // 2
         s = dna.insert_motif(s, m["consensus"], pos)
-        rec = ctx.evaluate([s])[0]
-        ranked_motifs.append((name, rec["fitness"]))
-    ranked_motifs.sort(key=lambda x: -x[1])
-    top_motifs = [name for name, _ in ranked_motifs[:3]]
+        probe_seqs.append(s)
+    probe_results = consider(probe_seqs)
+    for s, rec in zip(probe_seqs, probe_results):
+        # determine which motif was inserted in this probe
+        for name in sorted(ctx.motifs):
+            if ctx.motifs[name]["consensus"] in s:
+                motif_scores[name] = rec[1]
+                break
+    target_motifs = [n for n, sc in sorted(motif_scores.items(), key=lambda x: -x[1]) if sc > 0]
+    target_motifs = target_motifs[:4]
     
-    init = []
-    n_init = min(32, max(8, ctx.budget // 4))
-    for i in range(n_init):
-        gc = 0.40 + 0.10 * rng.random()
-        s = dna.random_seq(n, rng, gc=gc)
-        if len(top_motifs) >= 2:
-            # Insert top 2 motifs in sequential order with random but constrained spacing
-            pos1 = n // 4
-            s = dna.insert_motif(s, ctx.motifs[top_motifs[0]]["consensus"], pos1)
-            pos2 = n // 2 + rng.randrange(-10, 10)
-            s = dna.insert_motif(s, ctx.motifs[top_motifs[1]]["consensus"], pos2)
-        elif len(top_motifs) == 1:
-            s = dna.insert_motif(s, ctx.motifs[top_motifs[0]]["consensus"], n // 3)
-        init.append(s)
-    scored = consider(init)
+    # construct a seed sequence with top target motifs at preferred gaps
+    base_seq = dna.random_seq(n, rng, gc=0.45)
+    positions = [int(n * 0.2), int(n * 0.4), int(n * 0.6), int(n * 0.8)]
+    for i, name in enumerate(target_motifs):
+        m = ctx.motifs[name]
+        pos = positions[i] if i < len(positions) else positions[-1]
+        base_seq = dna.insert_motif(base_seq, m["consensus"], pos)
+    scored = consider([base_seq])
 
     # phase 2: local search around the current elites
     while ctx.remaining > 0:

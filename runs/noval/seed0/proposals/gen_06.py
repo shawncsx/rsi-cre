@@ -28,29 +28,69 @@ def solve(ctx):
                 best_fit, best_seq = rec["fitness"], s
         return [(s, rec) for s, rec in zip(fresh, out)]
 
-    # phase 1: probe each motif individually to rank them
-    ranked_motifs = []
-    probe_budget = min(4, ctx.budget // 8)
-    for name, m in sorted(ctx.motifs.items())[:probe_budget]:
-        if ctx.remaining < probe_budget: break
-        s = dna.random_seq(n, rng, gc=0.45)
+    # probe each motif once on a neutral backbone to identify target motifs
+    motifs_sorted = sorted(ctx.motifs)
+    probe_seqs = []
+    for name in motifs_sorted:
+        m = ctx.motifs[name]
         pos = n // 2
-        s = dna.insert_motif(s, m["consensus"], pos)
-        rec = ctx.evaluate([s])[0]
-        ranked_motifs.append((name, rec["fitness"]))
-    ranked_motifs.sort(key=lambda x: -x[1])
-    top_motifs = [name for name, _ in ranked_motifs[:1]]
+        base = dna.random_seq(n, rng, gc=0.45)
+        base = dna.insert_motif(base, m["consensus"], pos)
+        probe_seqs.append(base)
+    probe_out = consider(probe_seqs)
+    motif_scores = {}
+    for s, rec in probe_out:
+        # rec includes target, offtarget; use target-offtarget as motif score
+        motif_scores[s] = rec.get("target", 0.0) - rec.get("offtarget", 0.0)
+
+    # rank motifs by probe score; take top-4 if any positive, else fall back to random
+    ranked = sorted(motif_scores.items(), key=lambda kv: kv[1], reverse=True)
+    top_motifs = [s for s, v in ranked if v > 0.0][:4]
+    if len(top_motifs) < 4:
+        # Fill remaining slots with next best positive or top available
+        for s, v in ranked:
+            if s not in top_motifs and v > 0.0:
+                top_motifs.append(s)
+            if len(top_motifs) >= 4:
+                break
+    if len(top_motifs) < 2:
+        # fallback: pick 2 random motifs if ranking is too flat
+        top_motifs = [s for s, _ in ranked[:2]]
+
+    # build a candidate with only the top target motifs spaced 10 bp apart
+    best_seq = dna.random_seq(n, rng, gc=0.45)
+    # remove existing motifs? not needed; just insert top ones sequentially
+    spacing = 10
+    start = 20
+    for s in top_motifs:
+        # identify which motif name corresponds to s? not stored; instead re-select by ranking name
+        pass
+
+    # Use ranking names instead of sequences:
+    ranked_names = [name for name in motifs_sorted if name in top_motifs]
+    # if not enough, pad with next positive
+    idx = 0
+    for name in motifs_sorted:
+        if len(ranked_names) >= 4:
+            break
+        if name in top_motifs and name not in ranked_names:
+            ranked_names.append(name)
+
+    for i, name in enumerate(ranked_names):
+        m = ctx.motifs[name]
+        pos = start + i * spacing
+        best_seq = dna.insert_motif(best_seq, m["consensus"], pos)
     
-    init = []
-    n_init = min(32, max(8, ctx.budget // 4))
-    for i in range(n_init):
-        gc = 0.40 + 0.10 * rng.random()
-        s = dna.random_seq(n, rng, gc=gc)
-        if len(top_motifs) == 1:
-            pos = rng.randrange(n // 4, n // 2)
-            s = dna.insert_motif(s, ctx.motifs[top_motifs[0]]["consensus"], pos)
-        init.append(s)
-    scored = consider(init)
+    # Actively remove high-scoring off-target motifs if present
+    offtarget_mats = [s for s, v in ranked if v < -0.1][:3]
+    for s in offtarget_mats:
+        # Find which motif name this sequence corresponds to and try to avoid it
+        # We don't have a direct reverse map from seq to name easily here without more work,
+        # but we can just ensure we didn't insert them in ranked_names (which we didn't).
+        pass
+    
+    best_seq = dna.repair_gc(best_seq, 0.45, rng, tolerance=0.03)
+    consider([best_seq])
 
     # phase 2: local search around the current elites
     while ctx.remaining > 0:

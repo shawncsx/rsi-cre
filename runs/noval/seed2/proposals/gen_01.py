@@ -16,17 +16,19 @@ def solve(ctx):
     best_seq, best_fit = "", -1.0
     seen = {}
 
-    def consider(seqs):
+    target_motifs = []
+    offtarget_motifs = []
+
+    def consider(seqs, store_channels=False):
         nonlocal best_seq, best_fit
         fresh = [s for s in seqs if s not in seen]
         if not fresh:
             return []
         out = ctx.evaluate(fresh)
         for s, rec in zip(fresh, out):
-            adjusted_fit = rec["fitness"] - (rec.get("offtarget", 0.0) * 0.5 + rec.get("penalty", 0.0) * 0.5)
-            seen[s] = adjusted_fit
-            if adjusted_fit > best_fit:
-                best_fit, best_seq = adjusted_fit, s
+            seen[s] = rec["fitness"]
+            if rec["fitness"] > best_fit:
+                best_fit, best_seq = rec["fitness"], s
         return [(s, rec) for s, rec in zip(fresh, out)]
 
     # phase 1: broad random sampling with varied GC and 0-2 random motifs
@@ -43,9 +45,8 @@ def solve(ctx):
         init.append(s)
     scored = consider(init)
 
-    # phase 2: local search around the current elites, biased towards low penalty
+    # phase 2: local search around the current elites
     while ctx.remaining > 0:
-        # Sort by adjusted fitness (which accounts for off-target/penalty)
         pool = sorted(seen.items(), key=lambda kv: -kv[1])[:8]
         if not pool:
             break
@@ -54,14 +55,12 @@ def solve(ctx):
         for _ in range(width):
             parent = pool[rng.randrange(len(pool))][0]
             child = dna.mutate(parent, rng, n_subs=rng.choice([1, 2, 3]))
-            # Only insert motifs if we don't have too many (to avoid over-copy penalty)
-            if rng.random() < 0.15: 
+            if rng.random() < 0.25:
                 name = rng.choice(sorted(ctx.motifs))
                 m = ctx.motifs[name]
                 pos = rng.randrange(0, n - m["length"])
                 child = dna.insert_motif(child, m["consensus"], pos)
-            # Tighter GC repair to reduce complexity penalties
-            child = dna.repair_gc(child, 0.45, rng, tolerance=0.02)
+            child = dna.repair_gc(child, 0.45, rng, tolerance=0.03)
             batch.append(child)
         if not consider(batch):
             break

@@ -8,7 +8,6 @@ off-target channel, which is exactly the structure the RSI loop has to discover.
 """
 
 import dna
-import statistics
 
 
 def solve(ctx):
@@ -29,43 +28,27 @@ def solve(ctx):
                 best_fit, best_seq = rec["fitness"], s
         return [(s, rec) for s, rec in zip(fresh, out)]
 
-    # phase 0: identify "good" motifs by checking their lift over a neutral background
-    good_motifs = []
-    neutral_fit = 0.0
-    n_neutral = min(4, ctx.budget // 10)
-    neutral_seqs = [dna.random_seq(n, rng, gc=0.45) for _ in range(n_neutral)]
-    neutral_scored = consider(neutral_seqs)
-    if neutral_scored:
-        neutral_fit = statistics.mean([r[1]["fitness"] for r in neutral_scored])
-    
-    for name in ctx.motifs:
-        if ctx.remaining < 1:
-            break
+    # phase 1: motif probing – insert each motif into a neutral background to learn target/offtarget channels
+    probe_seqs = []
+    probe_names = sorted(ctx.motifs)
+    n_probe = min(len(probe_names), ctx.budget // 6)
+    probe_step = max(1, len(probe_names) // n_probe)
+    for idx in range(0, len(probe_names), probe_step):
+        name = probe_names[idx]
         m = ctx.motifs[name]
-        base = dna.random_seq(n, rng, gc=0.45)
-        pos = rng.randrange(0, n - m["length"])
-        s = dna.insert_motif(base, m["consensus"], pos)
-        res = consider([s])
-        if res:
-            if res[0][1]["fitness"] > neutral_fit:
-                good_motifs.append(name)
-    
-    if not good_motifs:
-        good_motifs = list(ctx.motifs.keys())
-
-    # phase 1: broad random sampling using only good motifs
-    init = []
-    n_init = min(24, max(8, ctx.budget // 4))
-    for i in range(n_init):
-        gc = 0.40 + 0.10 * rng.random()
-        s = dna.random_seq(n, rng, gc=gc)
-        for _ in range(rng.randrange(0, 2)):
-            name = rng.choice(good_motifs)
-            m = ctx.motifs[name]
-            pos = rng.randrange(0, n - m["length"])
-            s = dna.insert_motif(s, m["consensus"], pos)
-        init.append(s)
-    scored = consider(init)
+        s = dna.random_seq(n, rng, gc=0.45)
+        pos = n // 2 - m["length"] // 2
+        s = dna.insert_motif(s, m["consensus"], pos)
+        probe_seqs.append(s)
+    probe_res = consider(probe_seqs)
+    # rank motifs by target channel, penalise offtarget
+    motif_scores = {}
+    for s, rec in zip(probe_seqs, probe_res):
+        motif_scores[s] = rec
+    # we need to map back to motif names; simpler: re-evaluate is not allowed, so track during construction
+    # Actually consider() returns list of (s, rec). Let's build a name->rec map by re-inserting is costly.
+    # Instead, we'll just keep the top sequences from probing as seeds for local search.
+    scored = probe_res
 
     # phase 2: local search around the current elites
     while ctx.remaining > 0:
@@ -78,7 +61,7 @@ def solve(ctx):
             parent = pool[rng.randrange(len(pool))][0]
             child = dna.mutate(parent, rng, n_subs=rng.choice([1, 2, 3]))
             if rng.random() < 0.25:
-                name = rng.choice(good_motifs)
+                name = rng.choice(sorted(ctx.motifs))
                 m = ctx.motifs[name]
                 pos = rng.randrange(0, n - m["length"])
                 child = dna.insert_motif(child, m["consensus"], pos)

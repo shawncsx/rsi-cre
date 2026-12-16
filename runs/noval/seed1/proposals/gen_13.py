@@ -28,59 +28,49 @@ def solve(ctx):
                 best_fit, best_seq = rec["fitness"], s
         return [(s, rec) for s, rec in zip(fresh, out)]
 
-    # phase 1: probe individual motifs to identify high-reward ones
-    init = []
-    n_init = min(48, max(8, ctx.budget // 4))
-    for i in range(n_init):
-        gc = 0.40 + 0.05 * rng.random()
-        s = dna.random_seq(n, rng, gc=gc)
-        if i < len(ctx.motifs):
-            name = sorted(ctx.motifs)[i]
-            m = ctx.motifs[name]
-            pos = rng.randrange(0, n - m["length"])
-            s = dna.insert_motif(s, m["consensus"], pos)
-        else:
-            for _ in range(rng.randrange(0, 2)):
-                name = rng.choice(sorted(ctx.motifs))
-                m = ctx.motifs[name]
-                pos = rng.randrange(0, n - m["length"])
-                s = dna.insert_motif(s, m["consensus"], pos)
-        init.append(s)
-    scored = consider(init)
-    
-    # Identify top 4 motifs by (fitness - 2*offtarget) to prioritize high-reward, low-off-target-risk motifs
+    # phase 1: probe motifs to identify target vs off-target
+    probe_budget = min(40, ctx.budget // 3)
     motif_scores = {}
-    motif_risk = {}
-    for s, rec in scored:
-        for name in ctx.motifs:
-            if ctx.motifs[name]["consensus"] in s:
-                motif_scores.setdefault(name, []).append(rec["fitness"])
-                motif_risk.setdefault(name, []).append(rec["offtarget"])
-                
-    def motif_quality(name):
-        avg_fit = sum(motif_scores.get(name, [0.0])) / len(motif_scores.get(name, [1]))
-        avg_off = sum(motif_risk.get(name, [0.0])) / len(motif_risk.get(name, [1]))
-        return avg_fit - 2.0 * avg_off
+    if probe_budget > 0:
+        probe_batch = []
+        for name, m in sorted(ctx.motifs.items(), key=lambda kv: kv[0]):
+            base = dna.random_seq(n, rng, gc=0.45)
+            pos = rng.randrange(0, n - m["length"])
+            probe_batch.append(dna.insert_motif(base, m["consensus"], pos))
+        out = consider(probe_batch)
+        for s, rec in out:
+            # identify which motif was inserted (by checking consensus substring)
+            for name, m in ctx.motifs.items():
+                if m["consensus"] in s:
+                    motif_scores[name] = rec["target"]
+                    break
 
-    ranked_motifs = sorted(ctx.motifs.keys(), key=motif_quality, reverse=True)
-    preferred_names = ranked_motifs[:4] if ranked_motifs else sorted(ctx.motifs)
+    # phase 2: rank motifs by target channel, keep top-4, local-search order + gaps
+    ranked = sorted(motif_scores.items(), key=lambda kv: -kv[1]) if motif_scores else []
+    top4 = [name for name, _ in ranked[:4]] if ranked else sorted(ctx.motifs.keys())[:4]
 
-    # phase 2: local search around the current elites
     while ctx.remaining > 0:
         pool = sorted(seen.items(), key=lambda kv: -kv[1])[:8]
         if not pool:
             break
         batch = []
-        width = min(ctx.remaining, 16)
+        width = min(ctx.remaining, 12)
         for _ in range(width):
             parent = pool[rng.randrange(len(pool))][0]
             child = dna.mutate(parent, rng, n_subs=rng.choice([1, 2, 3]))
-            if rng.random() < 0.50:
-                name = rng.choice(preferred_names)
-                m = ctx.motifs[name]
-                pos = rng.randrange(0, n - m["length"])
-                child = dna.insert_motif(child, m["consensus"], pos)
-            child = dna.repair_gc(child, 0.48, rng, tolerance=0.05)
+            if rng.random() < 0.75 and top4:
+                # choose a small ordered sub-set of top-4 motifs and insert at preferred gaps
+                k = rng.choice([1, 2, 3, 4])
+                idxs = rng.sample(range(len(top4)), k)
+                last_pos = rng.randrange(0, max(1, n - 40))
+                for j in idxs:
+                    name = top4[j]
+                    m = ctx.motifs[name]
+                    gap = rng.randrange(2, 10)
+                    pos = min(n - m["length"], last_pos + m["length"] + gap)
+                    child = dna.insert_motif(child, m["consensus"], pos)
+                    last_pos = pos
+            child = dna.repair_gc(child, 0.45, rng, tolerance=0.03)
             batch.append(child)
         if not consider(batch):
             break

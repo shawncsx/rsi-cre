@@ -30,7 +30,7 @@ def solve(ctx):
 
     # phase 1: broad random sampling with varied GC and 0-2 random motifs
     init = []
-    n_init = min(32, max(8, ctx.budget // 4))
+    n_init = min(16, max(8, ctx.budget // 6))
     for i in range(n_init):
         gc = 0.40 + 0.10 * rng.random()
         s = dna.random_seq(n, rng, gc=gc)
@@ -48,11 +48,11 @@ def solve(ctx):
         if not pool:
             break
         batch = []
-        width = min(ctx.remaining, 64)
+        width = min(ctx.remaining, 4)
         for _ in range(width):
             parent = pool[rng.randrange(len(pool))][0]
             child = dna.mutate(parent, rng, n_subs=rng.choice([1, 2]))
-            if rng.random() < 0.25:
+            if rng.random() < 0.05:
                 name = rng.choice(sorted(ctx.motifs))
                 m = ctx.motifs[name]
                 pos = rng.randrange(0, n - m["length"])

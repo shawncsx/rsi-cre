@@ -28,37 +28,77 @@ def solve(ctx):
                 best_fit, best_seq = rec["fitness"], s
         return [(s, rec) for s, rec in zip(fresh, out)]
 
-    # phase 1: probe each motif individually to rank them
-    ranked_motifs = []
-    probe_budget = min(len(ctx.motifs) + 4, ctx.budget // 4)
-    for name, m in sorted(ctx.motifs.items()):
-        if ctx.remaining < probe_budget: break
-        s = dna.random_seq(n, rng, gc=0.45)
+    # probe each motif once on a neutral backbone to identify target and off-target motifs
+    motifs_sorted = sorted(ctx.motifs)
+    probe_seqs = []
+    motif_probe_map = {}
+    for name in motifs_sorted:
+        m = ctx.motifs[name]
         pos = n // 2
-        s = dna.insert_motif(s, m["consensus"], pos)
-        rec = ctx.evaluate([s])[0]
-        # Penalize fitness by off-target to rank motifs by net benefit
-        net_score = rec["fitness"] - 0.5 * rec["offtarget"]
-        ranked_motifs.append((name, net_score))
-    ranked_motifs.sort(key=lambda x: -x[1])
-    top_motifs = [name for name, _ in ranked_motifs[:3]]
+        base = dna.random_seq(n, rng, gc=0.45)
+        base = dna.insert_motif(base, m["consensus"], pos)
+        probe_seqs.append(base)
+        motif_probe_map[base] = name
+    probe_out = consider(probe_seqs)
+    motif_target_scores = {}
+    motif_offtarget_scores = {}
+    for s, rec in probe_out:
+        name = motif_probe_map.get(s, "unknown")
+        motif_target_scores[name] = rec.get("target", 0.0)
+        motif_offtarget_scores[name] = rec.get("offtarget", 0.0)
+
+    # rank motifs by target score; take top-4 for target, bottom-3 for off-target
+    ranked_target = sorted(motif_target_scores.items(), key=lambda kv: kv[1], reverse=True)
+    target_motifs = [name for name, score in ranked_target[:4] if score > 0.0]
+    if len(target_motifs) < 2:
+        target_motifs = [name for name, score in ranked_target[:4]]
     
-    init = []
-    n_init = min(32, max(8, ctx.budget // 4))
-    for i in range(n_init):
-        gc = 0.40 + 0.10 * rng.random()
-        s = dna.random_seq(n, rng, gc=gc)
-        # Only insert motifs that have positive net score
-        positive_motifs = [name for name, score in ranked_motifs if name in top_motifs and score >= 0]
-        if len(positive_motifs) >= 2:
-            pos1 = n // 4
-            s = dna.insert_motif(s, ctx.motifs[positive_motifs[0]]["consensus"], pos1)
-            pos2 = n // 2 + rng.randrange(-10, 10)
-            s = dna.insert_motif(s, ctx.motifs[positive_motifs[1]]["consensus"], pos2)
-        elif len(positive_motifs) == 1:
-            s = dna.insert_motif(s, ctx.motifs[positive_motifs[0]]["consensus"], n // 3)
-        init.append(s)
-    scored = consider(init)
+    # Identify off-target motifs to avoid
+    ranked_off = sorted(motif_offtarget_scores.items(), key=lambda kv: kv[1], reverse=True)
+    off_motifs = [name for name, score in ranked_off[:3] if score > 0.0]
+    if len(off_motifs) < 3:
+        off_motifs = [name for name, score in ranked_off[:3]]
+
+    # Use identified target motifs, avoiding off-target motifs
+    candidate_names = [name for name in target_motifs if name not in off_motifs]
+    
+    # Probe pairwise combinations to infer relative order
+    spacing_values = [6, 10, 14]
+    best_combo = (candidate_names, spacing_values[1])
+    best_combo_fit = -1.0
+    best_order = candidate_names
+    
+    for spacing in spacing_values:
+        for perm_count in range(min(2, len(candidate_names))):  # try a few orderings
+            combo_seq = dna.random_seq(n, rng, gc=0.45)
+            start = 30
+            # Try different orderings: first two in different orders
+            test_names = candidate_names[:perm_count + 2]
+            if perm_count == 1 and len(test_names) >= 2:
+                test_names = [test_names[1], test_names[0]] + test_names[2:]
+            for i, name in enumerate(test_names):
+                m = ctx.motifs[name]
+                pos = start + i * spacing
+                combo_seq = dna.insert_motif(combo_seq, m["consensus"], pos)
+            combo_seq = dna.repair_gc(combo_seq, 0.45, rng, tolerance=0.03)
+            combo_out = consider([combo_seq])
+            if combo_out:
+                combo_fit = combo_out[0][1].get("fitness", -1.0)
+                if combo_fit > best_combo_fit:
+                    best_combo_fit = combo_fit
+                    best_combo = (test_names, spacing)
+                    best_order = test_names
+    
+    # Use best combination
+    final_names, final_spacing = best_combo
+    best_seq = dna.random_seq(n, rng, gc=0.45)
+    start = 30
+    for i, name in enumerate(final_names):
+        m = ctx.motifs[name]
+        pos = start + i * final_spacing
+        best_seq = dna.insert_motif(best_seq, m["consensus"], pos)
+    best_seq = dna.repair_gc(best_seq, 0.45, rng, tolerance=0.03)
+    consider([best_seq])
 
     # phase 2: local search around the current elites
     while ctx.remaining > 0:
@@ -70,13 +110,11 @@ def solve(ctx):
         for _ in range(width):
             parent = pool[rng.randrange(len(pool))][0]
             child = dna.mutate(parent, rng, n_subs=rng.choice([1, 2, 3]))
-            if rng.random() < 0.15:
-                # Only insert if we have positive motifs
-                if top_motifs:
-                    name = rng.choice(top_motifs)
-                    m = ctx.motifs[name]
-                    pos = rng.randrange(0, n - m["length"])
-                    child = dna.insert_motif(child, m["consensus"], pos)
+            if rng.random() < 0.25:
+                name = rng.choice(sorted(ctx.motifs))
+                m = ctx.motifs[name]
+                pos = rng.randrange(0, n - m["length"])
+                child = dna.insert_motif(child, m["consensus"], pos)
             child = dna.repair_gc(child, 0.45, rng, tolerance=0.03)
             batch.append(child)
         if not consider(batch):

@@ -28,69 +28,48 @@ def solve(ctx):
                 best_fit, best_seq = rec["fitness"], s
         return [(s, rec) for s, rec in zip(fresh, out)]
 
-    # phase 1: probe individual motifs on a clean background to infer rewards
-    n_probe = min(len(ctx.motifs), ctx.budget // 4)
-    probe_seqs = []
-    probe_records = {}
-    base_gc = 0.50
-    clean_base = dna.random_seq(n, rng, gc=base_gc)
-    probe_names = sorted(ctx.motifs.keys())
-    for name in probe_names[:n_probe]:
+    # phase 1: probe each motif individually to infer target vs off-target
+    probes = []
+    base = dna.random_seq(n, rng, gc=0.45)
+    for name in sorted(ctx.motifs):
         m = ctx.motifs[name]
-        s = dna.insert_motif(clean_base, m["consensus"], n // 2)
-        s = dna.repair_gc(s, base_gc, rng, tolerance=0.03)
-        probe_seqs.append(s)
+        s = dna.insert_motif(base, m["consensus"], n // 2)
+        probes.append(s)
+    scored = consider(probes)
     
-    probe_out = consider(probe_seqs)
-    # Build metrics: target and off-target
-    target_scores = {}
-    offtarget_scores = {}
-    for name, seq in zip(probe_names[:n_probe], probe_seqs):
-        if seq in probe_out:
-            rec = dict(probe_out[probe_out.index((seq, None))[1]] if False else next(r for s, r in probe_out if s == seq))
-            target_scores[name] = rec.get("target", 0.0)
-            offtarget_scores[name] = rec.get("offtarget", 0.0)
-            
-    # Select top motifs: high target, low offtarget
-    valid_motifs = [name for name in probe_names[:n_probe] if name in target_scores]
-    top_motifs = sorted(valid_motifs, key=lambda k: (target_scores[k] - 2.0*offtarget_scores[k]), reverse=True)[:5]
-    if not top_motifs:
-        top_motifs = valid_motifs[:2]
-        
-    # Build weighted motif selection: prioritize top-ranked motifs
-    motif_weights = {}
-    for i, name in enumerate(top_motifs):
-        motif_weights[name] = len(top_motifs) - i
-    total_weight = sum(motif_weights.values())
+    # rank motifs by target score - offtarget score
+    motif_scores = {}
+    probe_list = sorted(ctx.motifs)
+    for i, name in enumerate(probe_list):
+        if i < len(scored):
+            rec = scored[i][1]
+            motif_scores[name] = rec["target"] - 2.0 * rec["offtarget"]
+        else:
+            motif_scores[name] = -1.0
+    top_motifs = sorted(motif_scores.keys(), key=lambda x: -motif_scores[x])[:4]
     
-    def pick_motif_weighted():
-        r = rng.random() * total_weight
-        cum = 0
-        for name, w in motif_weights.items():
-            cum += w
-            if r < cum:
-                return name
-        return top_motifs[0]
-
-    # phase 2: local search with targeted motif insertion
-    while ctx.remaining > 0:
-        pool = sorted(seen.items(), key=lambda kv: -kv[1])[:8]
-        if not pool:
-            break
+    # phase 2: local search focusing on top target motifs, avoiding off-targets
+    elites = sorted(seen.items(), key=lambda kv: -kv[1])[:4]
+    while ctx.remaining > 0 and elites:
         batch = []
-        width = min(ctx.remaining, 12)
+        width = min(ctx.remaining, 8)
         for _ in range(width):
-            parent = pool[rng.randrange(len(pool))][0]
-            child = dna.mutate(parent, rng, n_subs=1)
-            # Insert top motifs to satisfy target, avoid offtarget-heavy motifs
-            if top_motifs and rng.random() < 0.7:
-                name = pick_motif_weighted()
+            parent = elites[rng.randrange(len(elites))][0]
+            child = dna.mutate(parent, rng, n_subs=rng.choice([1, 2, 3]))
+            if rng.random() < 0.7 and top_motifs:
+                name = rng.choice(top_motifs)
                 m = ctx.motifs[name]
-                pos = rng.randrange(n // 4, 3 * n // 4 - m["length"] + 1)
+                pos = rng.randrange(0, n - m["length"])
                 child = dna.insert_motif(child, m["consensus"], pos)
-            child = dna.repair_gc(child, base_gc, rng, tolerance=0.02)
+            child = dna.repair_gc(child, 0.45, rng, tolerance=0.03)
             batch.append(child)
-        if not consider(batch):
+        scored = consider(batch)
+        if scored:
+            for s, rec in scored:
+                if rec["fitness"] > 0:
+                    elites.append((s, rec["fitness"]))
+            elites = sorted(elites, key=lambda x: -x[1])[:8]
+        if not scored:
             break
 
     ctx.log("seed harness best=%.3f after %d evals" % (best_fit, ctx.spent))

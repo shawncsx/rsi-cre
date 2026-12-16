@@ -30,11 +30,11 @@ def solve(ctx):
 
     # phase 1: broad random sampling with varied GC and 0-2 random motifs
     init = []
-    n_init = min(48, max(8, ctx.budget // 3))
+    n_init = min(24, max(8, ctx.budget // 6))
     for i in range(n_init):
-        gc = 0.42 + 0.08 * rng.random()
+        gc = 0.40 + 0.10 * rng.random()
         s = dna.random_seq(n, rng, gc=gc)
-        for _ in range(rng.randrange(0, 2)):
+        for _ in range(rng.randrange(0, 3)):
             name = rng.choice(sorted(ctx.motifs))
             m = ctx.motifs[name]
             pos = rng.randrange(0, n - m["length"])
@@ -48,11 +48,16 @@ def solve(ctx):
         if not pool:
             break
         batch = []
-        width = min(ctx.remaining, 16)
+        width = min(ctx.remaining, 12)
         for _ in range(width):
             parent = pool[rng.randrange(len(pool))][0]
-            child = dna.mutate(parent, rng, n_subs=rng.choice([1, 2]))
-            child = dna.repair_gc(child, 0.42, rng, tolerance=0.02)
+            child = dna.mutate(parent, rng, n_subs=rng.choice([1, 2, 3]))
+            if rng.random() < 0.3:
+                name = rng.choice(sorted(ctx.motifs))
+                m = ctx.motifs[name]
+                pos = rng.randrange(0, n - m["length"])
+                child = dna.insert_motif(child, m["consensus"], pos)
+            child = dna.repair_gc(child, 0.48, rng, tolerance=0.02)
             batch.append(child)
         if not consider(batch):
             break

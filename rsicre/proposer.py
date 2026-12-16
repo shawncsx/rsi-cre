@@ -44,11 +44,14 @@ Allowed imports: dna, numpy, math, random, itertools, collections, statistics,
 functools, bisect, heapq, string.
 
 === The hidden assay ===
-Each episode draws a hidden grammar over the motif library: some motifs must
-appear in a specific relative order with preferred gaps; another motif set is an
-off-target program that lowers the score; GC content, homopolymer runs, low
-complexity and motif over-copying are penalised. The grammar changes between
-episodes, so a hard-coded sequence or a hard-coded motif order does not transfer.
+Each episode draws a hidden grammar over the 12-motif library: exactly 4 of
+the motifs are target motifs that must appear in a specific relative order
+with preferred gaps between consecutive target motifs in [4, 17] bp; exactly 3
+motifs form an off-target program that lowers the score; the remaining 5
+motifs are neutral. GC content, homopolymer runs, low complexity and motif
+over-copying are penalised. The grammar (which motifs, their order and gaps)
+changes between episodes, so a hard-coded sequence or a hard-coded motif order
+does not transfer.
 """
 
 SYSTEM = """You are an expert programmer who improves search algorithms.
@@ -122,6 +125,11 @@ Make ONE substantive algorithmic improvement that should raise the final score.
 Usually productive directions:
 - probe single motifs first and infer which ones the assay rewards, instead of
   inserting random motifs;
+- ctx.evaluate returns per-sequence `target`, `offtarget` and `penalty` channels:
+  use `target` (not only scalar fitness) to identify which motifs belong to the
+  target grammar and `offtarget` to exclude off-target motifs; then probe
+  ordered combinations of the candidate target motifs at several gaps to infer
+  relative order and preferred spacing;
 - control the relative order and the spacing of the chosen motifs;
 - keep the off-target channel low;
 - spend the budget on exploration first and local search later;

@@ -28,19 +28,29 @@ def solve(ctx):
                 best_fit, best_seq = rec["fitness"], s
         return [(s, rec) for s, rec in zip(fresh, out)]
 
-    # phase 1: broad random sampling with varied GC and 0-2 random motifs
-    init = []
-    n_init = min(24, max(8, ctx.budget // 6))
-    for i in range(n_init):
-        gc = 0.40 + 0.10 * rng.random()
-        s = dna.random_seq(n, rng, gc=gc)
-        for _ in range(rng.randrange(0, 3)):
-            name = rng.choice(sorted(ctx.motifs))
-            m = ctx.motifs[name]
-            pos = rng.randrange(0, n - m["length"])
-            s = dna.insert_motif(s, m["consensus"], pos)
-        init.append(s)
-    scored = consider(init)
+    # phase 1: probe each motif individually to identify target vs off-target
+    motif_names = sorted(ctx.motifs.keys())
+    motif_probe = {}  # name -> (target, offtarget, fitness)
+    probe_seqs = []
+    for name in motif_names:
+        m = ctx.motifs[name]
+        s = dna.random_seq(n, rng, gc=0.45)
+        pos = n // 2 - m["length"] // 2
+        s = dna.insert_motif(s, m["consensus"], pos)
+        s = dna.repair_gc(s, 0.45, rng, tolerance=0.03)
+        probe_seqs.append((name, s))
+    probe_out = consider([s for _, s in probe_seqs])
+    for (name, s), (rec_s, rec) in zip(probe_seqs, probe_out):
+        motif_probe[name] = (rec["target"], rec["offtarget"], rec["fitness"])
+
+    # rank motifs: high target, low offtarget
+    target_candidates = sorted(
+        motif_probe, key=lambda nm: (-motif_probe[nm][0], motif_probe[nm][1])
+    )
+    # keep top ~4 as likely target motifs
+    n_targets = 4
+    target_names = target_candidates[:n_targets]
+    ctx.log("target motifs: %s" % target_names)
 
     # phase 2: local search around the current elites
     while ctx.remaining > 0:
@@ -49,6 +59,8 @@ def solve(ctx):
             break
         batch = []
         width = min(ctx.remaining, 16)
+        if width <= 0:
+            break
         for _ in range(width):
             parent = pool[rng.randrange(len(pool))][0]
             child = dna.mutate(parent, rng, n_subs=rng.choice([1, 2, 3]))

@@ -1,0 +1,196 @@
+{
+  "condition": "numeric",
+  "generations": 15,
+  "seed_val": 0.45954930965850843,
+  "best_val": 0.6410131986963168,
+  "best_gen": 12,
+  "best_node": 12,
+  "test_best": 0.6100240283705083,
+  "test_seed": 0.43067416460525404,
+  "probe32_best": 0.2941903435195052,
+  "probe32_seed": 0.22400907308193452,
+  "n_accepted": 4,
+  "n_failed": 0,
+  "margin": 0.015,
+  "loc_best": 69,
+  "test_detail": {
+    "mean": 0.6100240283705083,
+    "success_rate": 1.0,
+    "target": 0.6101873946422773,
+    "offtarget": 0.0,
+    "penalty": 0.0002333803882414165,
+    "n_eval": 128.0,
+    "seconds": 1.6950583457946777,
+    "episodes": [
+      {
+        "env_id": 6,
+        "seed": 6000,
+        "fitness": 0.7531533566224232,
+        "target": 0.7538068217094992,
+        "offtarget": 0.0,
+        "penalty": 0.000933521552965666,
+        "n_eval": 128,
+        "ok": true,
+        "error": "",
+        "violations": [],
+        "best_seq": "GCAAAAGAGTACTGTGTTAATAATCACGTCGTCACAGCTGTCTGGTCACAATATGACGTCACCTGATTATTAACTCTCTCTATTTCCGGCTGTCGCGCAATCTGGCATTGCCAGATTTCTTAATACAGCTGCGTTGAGCTCGGTCAGCTGATGACGGTTCCAAGGAATGTATTCCCTCTCTCTGGGTACGAGGTGATTGT",
+        "seconds": 0.42691874504089355
+      },
+      {
+        "env_id": 7,
+        "seed": 7001,
+        "fitness": 0.6619427568595679,
+        "target": 0.6619427568595679,
+        "offtarget": 0.0,
+        "penalty": 0.0,
+        "n_eval": 128,
+        "ok": true,
+        "error": "",
+        "violations": [],
+        "best_seq": "CCCTTGAATATCCGTAAAGATATATCTAGGAAACCTTACAGCCGGTCTATGATTGAGGAAAGTGACGTCACTGACAAAGATGATATTGTTCTCGTCGTCACGTGTGTGGCTAGTGTACTATCGTGACTCTAAGCGGTTGGCGCCTCAGCCGTGCACGTTATAATTCTATAAAATGGGATTATACAAACCGACAGTTCTAA",
+        "seconds": 0.40860629081726074
+      },
+      {
+        "env_id": 8,
+        "seed": 8002,
+        "fitness": 0.45833333333333937,
+        "target": 0.45833333333333937,
+        "offtarget": 0.0,
+        "penalty": 0.0,
+        "n_eval": 128,
+        "ok": true,
+        "error": "",
+        "violations": [],
+        "best_seq": "TTCTAAACAAGTTCTGGGCGGACAGGGGACACGTGTACTTCATGACGTTACGTGAGGAGGGGCCGGGGAGGGTGATATGTGATAGATTAATAAGGCAGAGGACTCTCTGTATATTCGAATCAAGTTAGGTAATATAAAGTCCCTGCGATCTCAATAGCCTCGATTGACATGAAATGACCTATGGTGGCCTCTCTCTTGTG",
+        "seconds": 0.42064857482910156
+      },
+      {
+        "env_id": 9,
+        "seed": 9003,
+        "fitness": 0.5666666666667026,
+        "target": 0.5666666666667026,
+        "offtarget": 0.0,
+        "penalty": 0.0,
+        "n_eval": 128,
+        "ok": true,
+        "error": "",
+        "violations": [],
+        "best_seq": "GGACGCTTATCTATGGTAATTAACAGGGGAGGGATAGCGCTCATGCAAAATTGTAAGGAAAAGGCTTTAAGGACGTTGCGTAAATTGCGCAACGGAAGTGCTGCATTACCACATTCACGGTAAGATAATCACTGACAGGCGAGTATTTCGTAATACGAACCCAGCTGCAACACGTGACATCAGCAATCCAAGAGGCAAAT",
+        "seconds": 0.4388847351074219
+      }
+    ],
+    "violations": [],
+    "errors": []
+  },
+  "probe_detail": {
+    "mean": 0.2941903435195052,
+    "success_rate": 1.0,
+    "target": 0.33320911924397273,
+    "offtarget": 0.2158859944487938,
+    "penalty": 0.0,
+    "n_eval": 32.0,
+    "seconds": 1.1276514530181885,
+    "episodes": [
+      {
+        "env_id": 6,
+        "seed": 6000,
+        "fitness": 0.27960402521296257,
+        "target": 0.27960402521296257,
+        "offtarget": 0.0,
+        "penalty": 0.0,
+        "n_eval": 32,
+        "ok": true,
+        "error": "",
+        "violations": [],
+        "best_seq": "TGTTCAGATGTTCTTCGACGTGCAGAAACGGTGAACGCCCACAATAAATATAGGACCAAGGTGTCTGACTGGTATTTTAACCAATGTCGTTAATAATTACCTGACGTCAGAAAGACACGGAGAAACATAAAACATTCTCCCGACAATATCGTCCGGGTCGGGAAAACTCGTTTTATTGCGCGCTCCCGAGCACTGGAATA",
+        "seconds": 0.27012181282043457
+      },
+      {
+        "env_id": 7,
+        "seed": 7001,
+        "fitness": 0.398063726780929,
+        "target": 0.398063726780929,
+        "offtarget": 0.0,
+        "penalty": 0.0,
+        "n_eval": 32,
+        "ok": true,
+        "error": "",
+        "violations": [],
+        "best_seq": "CCCAATTGGGACCCTATAACTAACAAAGTACTACGCAAATCTATAGCCGTGCAAGAGACGGAGTGCCCAAGCGAATACGTACGAAAGAGAGCATTTACGTTTTCCTCATTCAGGTGGACACTCCAGATTTATAACGCGTAGCCTGATCTAAGACAGTCTCCCAGCAAGTCATAAATGGCTCTTTAGTAAGGCGCGAGTAC",
+        "seconds": 0.30908942222595215
+      },
+      {
+        "env_id": 8,
+        "seed": 8002,
+        "fitness": 0.27108483364200275,
+        "target": 0.3768977283417679,
+        "offtarget": 0.530210644461842,
+        "penalty": 0.0,
+        "n_eval": 32,
+        "ok": true,
+        "error": "",
+        "violations": [],
+        "best_seq": "GGCGCAAACAACAAAGGAACTACCGACTGGATAGATATATAAGGAGGGTTGATAGGCCCTACTAGTTTCCACACTATAAAGACGTCATCAGGCTCACGGGACCCACTTTGTTAATAATTACTAGTATTTATCGAAAAAAGCCGTGGTTCTATGCGCTGTTTATTCCCCATCGCGGATCTTTAGAAGTCCTATTAAGTCAC",
+        "seconds": 0.2684648036956787
+      },
+      {
+        "env_id": 9,
+        "seed": 9003,
+        "fitness": 0.22800878844212646,
+        "target": 0.2782709966402315,
+        "offtarget": 0.3333333333333333,
+        "penalty": 0.0,
+        "n_eval": 32,
+        "ok": true,
+        "error": "",
+        "violations": [],
+        "best_seq": "GGACGCTTATCTATGATAATTAACAAGGGAGGGATAGCACGCACAGCTGATTGTAAGGAAATTGCTTTAAGGACGCGCCGCCTACCGATATAAGCAACCGTTGTATTAACACATTCACGGTAACAAAGTCACTGACAGGCGAGTACTTTGTAATACGAACCGTGACCGTAACAGCTGCTTCAGCAATACAAGTGGCAAAT",
+        "seconds": 0.27997541427612305
+      }
+    ],
+    "violations": [],
+    "errors": []
+  },
+  "archive": [
+    {
+      "id": 0,
+      "gen": 0,
+      "parent": null,
+      "score": 0.45954930965850843,
+      "children": 2,
+      "origin": "seed"
+    },
+    {
+      "id": 3,
+      "gen": 3,
+      "parent": 0,
+      "score": 0.4767465065256227,
+      "children": 0,
+      "origin": "mutation"
+    },
+    {
+      "id": 10,
+      "gen": 10,
+      "parent": 0,
+      "score": 0.4890387072359915,
+      "children": 1,
+      "origin": "mutation"
+    },
+    {
+      "id": 11,
+      "gen": 11,
+      "parent": 10,
+      "score": 0.528827231675114,
+      "children": 1,
+      "origin": "mutation"
+    },
+    {
+      "id": 12,
+      "gen": 12,
+      "parent": 11,
+      "score": 0.6410131986963168,
+      "children": 0,
+      "origin": "mutation"
+    }
+  ]
+}

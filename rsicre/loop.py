@@ -69,12 +69,21 @@ def _feedback_text(parent_score: float, val: Dict, best_score: float, best_gen: 
         f"generation: {gen}",
         f"parent score (selection metric): {parent_score:.4f}",
         f"best validation score so far: {best_score:.4f} (generation {best_gen})",
-        "parent channel means on the 3 validation episodes:",
+        f"parent channel means on the {len(val['episodes'])} validation episodes:",
         f"  target={val['target']:.3f}  offtarget={val['offtarget']:.3f}  penalty={val['penalty']:.3f}",
         f"  evaluations used per episode: {val['n_eval']:.0f} / {budget}",
         f"  runtime per episode: {val['seconds']/max(1,len(val['episodes'])):.1f}s",
         f"episode success rate: {val['success_rate']:.2f}",
+        "per-episode validation breakdown (fitness / target / offtarget / penalty / evals):",
     ]
+    for ep in val["episodes"]:
+        if not ep.get("ok", True):
+            lines.append(f"  env {ep.get('env_id')}: FAILED ({str(ep.get('error', ''))[:80]})")
+            continue
+        lines.append(
+            f"  env {ep.get('env_id')}: fitness={ep['fitness']:.3f} target={ep['target']:.3f} "
+            f"offtarget={ep['offtarget']:.3f} penalty={ep['penalty']:.3f} evals={ep['n_eval']}"
+        )
     if failures:
         lines.append(f"proposals that failed to run so far: {failures}")
     if val["violations"]:
@@ -154,6 +163,7 @@ def run_loop(
     numeric_only: bool = False,
     select_on: str = "val",
     margin: float = 0.015,
+    n_candidates: int = 1,
     verbose: bool = True,
 ) -> Dict:
     os.makedirs(out_dir, exist_ok=True)
@@ -194,70 +204,102 @@ def run_loop(
         feedback = _feedback_text(parent_select, parent_val, best_score, best_gen, gen, failures, budget)
         history = _history_text(records)
 
-        t0 = time.time()
-        prop, error = propose_with_repair(
-            proposer, parent.source, feedback, history, numeric_only,
-            smoke_env=VAL_ENVS[gen % len(VAL_ENVS)],
-        )
-        propose_s = time.time() - t0
+        candidates = []
+        gen_start = time.time()
+        for k in range(1, n_candidates + 1):
+            t0 = time.time()
+            prop, error = propose_with_repair(
+                proposer, parent.source, feedback, history, numeric_only,
+                smoke_env=VAL_ENVS[gen % len(VAL_ENVS)],
+            )
+            propose_s = time.time() - t0
+            rec = {
+                "type": "proposal", "gen": gen, "cand": k, "parent": parent.node_id,
+                "parent_score": parent.score, "condition": condition,
+                "seconds": propose_s, "model": getattr(proposer, "model", "unknown"),
+                "loc_before": len(parent.source.splitlines()),
+                "loc_after": len(prop.code.splitlines()) if prop.code else 0,
+                "raw_chars": len(prop.raw), "idea": prop.idea, "error": error,
+                "patch": prop.patch,
+            }
+            if prop.code:
+                pname = (f"gen_{gen:02d}.py" if n_candidates == 1
+                         else f"gen_{gen:02d}_c{k}.py")
+                with open(os.path.join(out_dir, "proposals", pname), "w", encoding="utf-8") as f:
+                    f.write(prop.code)
 
-        rec = {
-            "type": "proposal", "gen": gen, "parent": parent.node_id,
-            "parent_score": parent.score, "condition": condition,
-            "seconds": propose_s, "model": getattr(proposer, "model", "unknown"),
-            "loc_before": len(parent.source.splitlines()),
-            "loc_after": len(prop.code.splitlines()) if prop.code else 0,
-            "raw_chars": len(prop.raw), "idea": prop.idea, "error": error,
-            "patch": prop.patch,
-        }
-        if prop.code:
-            with open(os.path.join(out_dir, "proposals", f"gen_{gen:02d}.py"), "w", encoding="utf-8") as f:
-                f.write(prop.code)
+            if error:
+                failures += 1
+                rec.update({"accepted": False, "child_score": 0.0, "status": "error"})
+                candidates.append({"rec": rec, "prop": prop, "error": error,
+                                   "val": None, "train": None, "select": None})
+                continue
 
-        if error:
-            failures += 1
-            rec.update({"accepted": False, "child_score": 0.0, "status": "error"})
+            val = evaluate_source(prop.code, VAL_ENVS, budget, cache=cache)
+            train_eval = evaluate_source(prop.code, TRAIN_ENVS, budget, cache=cache) if select_on == "train" else val
+            select_score = train_eval["mean"] if select_on == "train" else val["mean"]
+            rec.update({
+                "accepted": False, "child_score": val["mean"], "status": "rejected",
+                "select_score": select_score, "detail": val, "source": prop.code,
+                "hash": hashlib.sha256(prop.code.encode()).hexdigest()[:12],
+            })
+            candidates.append({"rec": rec, "prop": prop, "error": "", "val": val,
+                               "train": train_eval, "select": select_score})
+
+        valid = [c for c in candidates if not c["error"]]
+        chosen = max(valid, key=lambda c: c["select"]) if valid else None
+        accepted = False
+        if chosen is not None:
+            val = chosen["val"]
+            train_eval = chosen["train"]
+            select_score = chosen["select"]
+            prop = chosen["prop"]
+            accepted = select_score > parent_select + margin
+            if condition == "restart":
+                accepted = True
+            node = archive.add(prop.code, val["mean"], gen=gen, parent=parent.node_id,
+                               train_score=train_eval["mean"], detail={"val": val}, origin="mutation")
+            node.accepted = accepted
+            chosen["rec"]["selected"] = True
+            if accepted:
+                if select_score > best_select:
+                    best_select, best_gen, best_node_id = select_score, gen, node.node_id
+                if node.score > best_score:
+                    best_score = node.score
+                chosen["rec"].update({
+                    "child": node.node_id, "accepted": True, "status": "accepted",
+                })
+                with open(os.path.join(out_dir, f"gen_{gen:02d}_node{node.node_id}.py"), "w", encoding="utf-8") as f:
+                    f.write(prop.code)
+            else:
+                # only the winning candidate is tested against the gate; a loser
+                # never enters the archive
+                archive.nodes.remove(node)
+                parent.n_children = max(0, parent.n_children - 1)
+        for c in candidates:
+            if chosen is None or c is not chosen:
+                c["rec"].setdefault("selected", False)
+
+        for c in candidates:
+            rec = c["rec"]
             records.append(rec)
             log(rec)
-            if verbose:
-                print(f"[{gen:02d}] error: {error[:110]}")
-            continue
 
-        val = evaluate_source(prop.code, VAL_ENVS, budget, cache=cache)
-        train_eval = evaluate_source(prop.code, TRAIN_ENVS, budget, cache=cache) if select_on == "train" else val
-        select_score = train_eval["mean"] if select_on == "train" else val["mean"]
-        accepted = select_score > parent_select + margin
-        if condition == "restart":
-            accepted = True
-
-        node = archive.add(prop.code, val["mean"], gen=gen, parent=parent.node_id,
-                           train_score=train_eval["mean"], detail={"val": val}, origin="mutation")
-        node.accepted = accepted
-        if not accepted:
-            # a failed candidate is recorded in the log but never enters the
-            # archive: sampling from it would burn generations on dead branches
-            archive.nodes.remove(node)
-            if parent is not None:
-                parent.n_children = max(0, parent.n_children - 1)
-        if accepted and select_score > best_select:
-            best_select, best_gen, best_node_id = select_score, gen, node.node_id
-        if accepted and node.score > best_score:
-            best_score = node.score
-
-        rec.update({
-            "child": node.node_id, "accepted": bool(accepted),
-            "child_score": node.score, "status": "accepted" if accepted else "rejected",
-            "detail": val, "source": prop.code, "hash": hashlib.sha256(prop.code.encode()).hexdigest()[:12],
-        })
-        records.append(rec)
-        log(rec)
-        if accepted:
-            with open(os.path.join(out_dir, f"gen_{gen:02d}_node{node.node_id}.py"), "w", encoding="utf-8") as f:
-                f.write(prop.code)
         if verbose:
             flag = "+" if accepted else " "
-            print(f"[{gen:02d}] {parent.node_id} {parent.score:.3f} -> {node.score:.3f} {flag} "
-                  f"({propose_s:.0f}s, loc {rec['loc_before']}->{rec['loc_after']})")
+            if n_candidates == 1:
+                print(f"[{gen:02d}] {parent.node_id} {parent.score:.3f} -> {records[-1]['child_score']:.3f} {flag} "
+                      f"({records[-1]['seconds']:.0f}s, loc {records[-1]['loc_before']}->{records[-1]['loc_after']})",
+                      flush=True)
+            else:
+                desc = " ".join(
+                    f"c{c['rec']['cand']}={c['rec']['child_score']:.3f}"
+                    + ("!" if c["error"] else ("*" if c is chosen else ""))
+                    for c in candidates
+                )
+                chosen_score = chosen["select"] if chosen is not None else 0.0
+                print(f"[{gen:02d}] {parent.node_id} {parent.score:.3f} -> {chosen_score:.3f} {flag} "
+                      f"(K={n_candidates}, {time.time()-gen_start:.0f}s, {desc})", flush=True)
 
     # --- final evaluation -------------------------------------------------
     best_node = archive.get(best_node_id) or archive.best()
@@ -269,6 +311,7 @@ def run_loop(
     summary = {
         "condition": condition,
         "generations": generations,
+        "n_candidates": n_candidates,
         "seed_val": seed_val["mean"],
         "best_val": best_node.score,
         "best_gen": best_gen,

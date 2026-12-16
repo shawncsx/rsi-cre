@@ -28,50 +28,32 @@ def solve(ctx):
                 best_fit, best_seq = rec["fitness"], s
         return [(s, rec) for s, rec in zip(fresh, out)]
 
-    # phase 1: probe individual motifs to identify useful ones
-    init = []
-    n_init = min(48, max(8, ctx.budget // 3))
-    
-    # First, probe each motif in isolation on a neutral background
-    motif_probes = []
-    for name in sorted(ctx.motifs):
-        m = ctx.motifs[name]
+    # probe each motif alone to identify target vs off-target
+    motif_scores = {}
+    for name, m in ctx.motifs.items():
+        base = dna.random_seq(n, rng, gc=0.45)
+        pos = n // 2 - m["length"] // 2
+        seq = dna.insert_motif(base, m["consensus"], pos)
+        rec = ctx.evaluate([seq])[0]
+        motif_scores[name] = {"target": rec["target"], "offtarget": rec["offtarget"], "fitness": rec["fitness"]}
+    # sort by target minus offtarget
+    ranked = sorted(motif_scores.items(), key=lambda kv: kv[1]["target"] - kv[1]["offtarget"], reverse=True)
+    target_motifs = [kv[0] for kv in ranked[:4]]
+    offtarget_motifs = [kv[0] for kv in ranked[-3:]]
+    # build a sequence with target motifs in ranked order with preferred gaps
+    target_seqs = []
+    for i in range(min(8, ctx.remaining)):
         s = dna.random_seq(n, rng, gc=0.45)
-        pos = n // 2
-        if pos + m["length"] <= n:
+        # insert target motifs in order with gaps
+        pos = 10
+        for name in target_motifs:
+            m = ctx.motifs[name]
+            if pos + m["length"] > n:
+                break
             s = dna.insert_motif(s, m["consensus"], pos)
-        motif_probes.append((name, s))
-    
-    # Evaluate these probes
-    probe_results = consider([s for _, s in motif_probes])
-    
-    # Identify which motifs have positive target contribution
-    useful_motifs = []
-    baseline_fitness = -1.0
-    if probe_results:
-        baseline_fitness = probe_results[0][1]["fitness"]
-        for name, (res_seq, res_rec) in zip([_[0] for _ in motif_probes], probe_results):
-            if res_rec["target"] > baseline_fitness * 0.1:  # heuristic threshold
-                useful_motifs.append(name)
-    
-    # Now sample sequences using only useful motifs
-    for i in range(n_init - len(motif_probes)):
-        gc = 0.40 + 0.10 * rng.random()
-        s = dna.random_seq(n, rng, gc=gc)
-        if useful_motifs:
-            for _ in range(rng.randrange(1, 3)):
-                name = rng.choice(useful_motifs)
-                m = ctx.motifs[name]
-                pos = rng.randrange(0, n - m["length"])
-                s = dna.insert_motif(s, m["consensus"], pos)
-        else:
-            for _ in range(rng.randrange(0, 2)):
-                name = rng.choice(sorted(ctx.motifs))
-                m = ctx.motifs[name]
-                pos = rng.randrange(0, n - m["length"])
-                s = dna.insert_motif(s, m["consensus"], pos)
-        init.append(s)
-    scored = consider(init)
+            pos += m["length"] + rng.choice([4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17])
+        target_seqs.append(s)
+    scored = consider(target_seqs)
 
     # phase 2: local search around the current elites
     while ctx.remaining > 0:

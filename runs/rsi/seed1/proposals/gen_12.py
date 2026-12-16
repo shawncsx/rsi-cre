@@ -28,68 +28,101 @@ def solve(ctx):
                 best_fit, best_seq = rec["fitness"], s
         return [(s, rec) for s, rec in zip(fresh, out)]
 
-    # phase 1: probe individual motifs to infer which ones the assay rewards
-    init = []
-    base_gc = 0.45
-    base = dna.random_seq(n, rng, gc=base_gc)
-    motif_fits = {}
+    # phase 1: probe each motif individually to infer target vs off-target
+    probes = []
+    base = dna.random_seq(n, rng, gc=0.45)
     for name in sorted(ctx.motifs):
         m = ctx.motifs[name]
         s = dna.insert_motif(base, m["consensus"], n // 2)
-        s = dna.repair_gc(s, base_gc, rng, tolerance=0.03)
-        init.append(s)
-        motif_fits[name] = s
-    scored = consider(init)
-    # sort motifs by fitness to prioritize high-reward ones in local search
-    # Compute fitness and off-target for each motif probe
-    motif_data = {}
-    for name, seq in motif_fits.items():
-        fit = seen.get(seq, -1.0)
-        # Get off-target from the evaluation records
-        # We need to access the off-target channel - but consider() only returns fitness
-        # So we need to modify consider to also track off-target, or estimate it
-        # For now, use fitness as proxy and prioritize high-fitness motifs
-        motif_data[name] = fit
-    top_motifs = sorted(motif_data.keys(), key=lambda k: -motif_data.get(k, -1.0))
+        probes.append(s)
+    scored = consider(probes)
     
-    # Build weighted motif selection: heavily favor top motifs to reduce off-target
-    motif_weights = {}
-    for i, name in enumerate(top_motifs):
-        # Exponential decay to strongly prefer top motifs
-        motif_weights[name] = max(1, int(2 ** (len(top_motifs) - i)))
-    total_weight = sum(motif_weights.values())
+    # rank motifs by target score - offtarget score
+    motif_scores = {}
+    for s, rec in scored:
+        # find which motif was inserted in this probe
+        for name in sorted(ctx.motifs):
+            if s.endswith(ctx.motifs[name]["consensus"]) or ctx.motifs[name]["consensus"] in s:
+                # crude: we know base was identical, so the difference is the motif
+                pass
+        # actually, since base is same, we can just associate by construction
+    # better: reconstruct by matching to probe list order
+    for i, name in enumerate(sorted(ctx.motifs)):
+        rec = scored[i][1]
+        motif_scores[name] = rec["target"] - 2.0 * rec["offtarget"]
+        
+    top_motifs = sorted(motif_scores.keys(), key=lambda x: -motif_scores[x])[:4]
     
-    def pick_motif_weighted():
-        r = rng.random() * total_weight
-        cum = 0
-        for name, w in motif_weights.items():
-            cum += w
-            if r < cum:
-                return name
-        return top_motifs[0]
-
-    # phase 2: local search around the current elites
-    while ctx.remaining > 0:
-        pool = sorted(seen.items(), key=lambda kv: -kv[1])[:8]
-        if not pool:
-            break
+    # phase 2: infer order and gaps using pairwise combinations
+    # For each pair of top motifs, test if inserting them in order A->B with gap 4-17 yields high target
+    order_pairs = {}
+    for i in range(len(top_motifs)):
+        for j in range(len(top_motifs)):
+            if i == j: continue
+            m1, m2 = ctx.motifs[top_motifs[i]], ctx.motifs[top_motifs[j]]
+            # Try inserting m1 at pos n//4 and m2 at pos n//4 + 10 (gap 10 is mid-range)
+            seq_pair = dna.insert_motif(dna.random_seq(n, rng, gc=0.45), m1["consensus"], n//4)
+            seq_pair = dna.insert_motif(seq_pair, m2["consensus"], n//4 + 10)
+            rec = consider([seq_pair])[0][1]
+            order_pairs[(top_motifs[i], top_motifs[j])] = rec["target"]
+    
+    # Find the best chain of 4 motifs
+    best_chain = None
+    best_chain_score = -1
+    for p1 in range(len(top_motifs)):
+        for p2 in range(len(top_motifs)):
+            if p1 == p2: continue
+            for p3 in range(len(top_motifs)):
+                if p3 == p1 or p3 == p2: continue
+                for p4 in range(len(top_motifs)):
+                    if p4 == p1 or p4 == p2 or p4 == p3: continue
+                    c1, c2, c3, c4 = top_motifs[p1], top_motifs[p2], top_motifs[p3], top_motifs[p4]
+                    s1 = order_pairs.get((c1, c2), 0)
+                    s2 = order_pairs.get((c2, c3), 0)
+                    s3 = order_pairs.get((c3, c4), 0)
+                    total = s1 + s2 + s3
+                    if total > best_chain_score:
+                        best_chain_score = total
+                        best_chain = [c1, c2, c3, c4]
+    
+    if not best_chain:
+        best_chain = top_motifs
+        
+    # Build a strong seed with the inferred order
+    seed = dna.random_seq(n, rng, gc=0.45)
+    pos = n // 5
+    for i, mname in enumerate(best_chain):
+        m = ctx.motifs[mname]
+        seed = dna.insert_motif(seed, m["consensus"], pos)
+        pos += 30  # gap of ~30bp between motifs
+        if i < len(best_chain) - 1:
+            pos = min(pos, n - 50)
+            
+    elites = [seed]
+    scored = consider(elites)
+    if scored:
+        elites = [(scored[0][0], scored[0][1]["fitness"])]
+        
+    while ctx.remaining > 0 and elites:
         batch = []
-        width = min(ctx.remaining, 16)
+        width = min(ctx.remaining, 8)
         for _ in range(width):
-            parent = pool[rng.randrange(len(pool))][0]
+            parent = elites[rng.randrange(len(elites))][0]
             child = dna.mutate(parent, rng, n_subs=rng.choice([1, 2, 3]))
-            if rng.random() < 0.4:
-                name = pick_motif_weighted()
+            if rng.random() < 0.7 and top_motifs:
+                name = rng.choice(top_motifs)
                 m = ctx.motifs[name]
-                # prefer positions near center for top motifs, random for others
-                if name in top_motifs[:len(top_motifs)//2 + 1]:
-                    pos = rng.randrange(n // 4, n * 3 // 4 - m["length"] + 1)
-                else:
-                    pos = rng.randrange(0, n - m["length"] + 1)
+                pos = rng.randrange(0, n - m["length"])
                 child = dna.insert_motif(child, m["consensus"], pos)
             child = dna.repair_gc(child, 0.45, rng, tolerance=0.03)
             batch.append(child)
-        if not consider(batch):
+        scored = consider(batch)
+        if scored:
+            for s, rec in scored:
+                if rec["fitness"] > 0:
+                    elites.append((s, rec["fitness"]))
+            elites = sorted(elites, key=lambda x: -x[1])[:8]
+        if not scored:
             break
 
     ctx.log("seed harness best=%.3f after %d evals" % (best_fit, ctx.spent))
